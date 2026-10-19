@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { roleSchema } from "../auth/model";
+import { roleEntitySchema, roleSchema } from "../auth/model";
 
 export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
-  role: roleSchema,
+  // User bisa punya lebih dari satu role (many-to-many di backend).
+  roles: z.array(roleEntitySchema),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -22,7 +23,7 @@ export const updateUserPayloadSchema = z.object({
   name: z.string().min(1).optional(),
   email: z.email().optional(),
   password: z.string().min(6).optional(),
-  role: roleSchema.optional(),
+  roles: z.array(roleSchema).optional(),
 });
 export type UpdateUserPayload = z.infer<typeof updateUserPayloadSchema>;
 

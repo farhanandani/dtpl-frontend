@@ -8,8 +8,9 @@ interface RoleRouteProps {
 }
 
 export function RoleRoute({ allow }: RoleRouteProps) {
-  const role = useAuthStore((state) => state.user?.role);
-  if (!role || !allow.includes(role)) {
+  const roles = useAuthStore((state) => state.user?.roles ?? []);
+  const isAllowed = roles.some((role) => allow.includes(role.name));
+  if (!isAllowed) {
     return <ForbiddenPage />;
   }
   return <Outlet />;

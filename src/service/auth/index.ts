@@ -1,12 +1,37 @@
 import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
-import { authTokensSchema, loginPayloadSchema, userProfileSchema, type AuthTokensResponse, type LoginPayload, type UserProfile } from "./model";
+import {
+  authTokensSchema,
+  forgotPasswordPayloadSchema,
+  loginPayloadSchema,
+  messageResponseSchema,
+  resetPasswordPayloadSchema,
+  userProfileSchema,
+  type AuthTokensResponse,
+  type ForgotPasswordPayload,
+  type LoginPayload,
+  type MessageResponse,
+  type ResetPasswordPayload,
+  type UserProfile,
+} from "./model";
 
 export const authService = {
   async login(payload: LoginPayload): Promise<AuthTokensResponse> {
     const validPayload = loginPayloadSchema.parse(payload);
     const response = await api.post<ApiSuccess<AuthTokensResponse>>("/auth/login", validPayload);
     return authTokensSchema.parse(response.data.data);
+  },
+
+  async forgotPassword(payload: ForgotPasswordPayload): Promise<MessageResponse> {
+    const validPayload = forgotPasswordPayloadSchema.parse(payload);
+    const response = await api.post<ApiSuccess<MessageResponse>>("/auth/forgot-password", validPayload);
+    return messageResponseSchema.parse(response.data.data);
+  },
+
+  async resetPassword(payload: ResetPasswordPayload): Promise<MessageResponse> {
+    const validPayload = resetPasswordPayloadSchema.parse(payload);
+    const response = await api.post<ApiSuccess<MessageResponse>>("/auth/reset-password", validPayload);
+    return messageResponseSchema.parse(response.data.data);
   },
 
   async refresh(refreshToken: string): Promise<AuthTokensResponse> {

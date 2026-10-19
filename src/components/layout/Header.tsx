@@ -36,16 +36,21 @@ export function Header() {
       <Link to="/login">
         <Button type="text">Login</Button>
       </Link>
-      <Link to="/signup">
+      {/* Signup dinonaktifkan sementara, diganti tombol lupa password. */}
+      {/* <Link to="/signup">
         <Button type="primary">Signup</Button>
+      </Link> */}
+      <Link to="/forgot-password">
+        <Button type="primary">Lupa Password</Button>
       </Link>
     </Space>
   );
 
   return (
     <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-      <Link to="/home" className="text-lg font-semibold">
-        Template App
+      {/* Landing page dinonaktifkan sementara, logo diarahkan ke /login. */}
+      <Link to="/login" className="text-lg font-semibold">
+        PanenHub
       </Link>
 
       {navLinks}

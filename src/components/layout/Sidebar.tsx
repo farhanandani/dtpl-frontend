@@ -1,57 +1,91 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Drawer, Menu } from "antd";
+import { Drawer, Menu, type MenuProps } from "antd";
 import {
-  DashboardOutlined,
+  // Ikon menu Dashboard/Settings/Files disembunyikan sementara bareng item-itemnya di bawah.
+  // DashboardOutlined,
   MenuOutlined,
-  SettingOutlined,
+  // SettingOutlined,
   TeamOutlined,
-  FileAddOutlined,
-  ProfileOutlined,
-  HolderOutlined,
-  UserOutlined,
-  UploadOutlined,
+  ShopOutlined,
+  DatabaseOutlined,
+  ColumnWidthOutlined,
+  TagsOutlined,
+  TagOutlined,
+  // FileAddOutlined,
+  // ProfileOutlined,
+  // HolderOutlined,
+  // UserOutlined,
+  // UploadOutlined,
 } from "@ant-design/icons";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useAuthStore } from "../../store/useAuthStore";
 
-const baseItems = [
+const baseItems: NonNullable<MenuProps["items"]> = [
+  // Dashboard, Settings, dan Files disembunyikan sementara dari sidebar, belum dihapus siapa tahu dipakai lagi.
+  // {
+  //   key: "/dashboard",
+  //   icon: <DashboardOutlined />,
+  //   label: <NavLink to="/dashboard">Dashboard</NavLink>,
+  // },
+  // {
+  //   key: "settings",
+  //   icon: <SettingOutlined />,
+  //   label: "Settings",
+  //   children: [
+  //     {
+  //       key: "/settings/profile",
+  //       icon: <UserOutlined />,
+  //       label: <NavLink to="/settings/profile">Profile</NavLink>,
+  //     },
+  //     {
+  //       key: "/settings/preference",
+  //       icon: <HolderOutlined />,
+  //       label: <NavLink to="/settings/preference">Preference</NavLink>,
+  //     },
+  //   ],
+  // },
+  // {
+  //   key: "files",
+  //   icon: <FileAddOutlined />,
+  //   label: "Files",
+  //   children: [
+  //     {
+  //       key: "/files/upload",
+  //       icon: <UploadOutlined />,
+  //       label: <NavLink to="/files/upload">Upload</NavLink>,
+  //     },
+  //     {
+  //       key: "/files/files-table",
+  //       icon: <ProfileOutlined />,
+  //       label: <NavLink to="/files/files-table">Files</NavLink>,
+  //     },
+  //   ],
+  // },
   {
-    key: "/dashboard",
-    icon: <DashboardOutlined />,
-    label: <NavLink to="/dashboard">Dashboard</NavLink>,
+    key: "/kitchen",
+    icon: <ShopOutlined />,
+    label: <NavLink to="/kitchen">Dapur</NavLink>,
   },
   {
-    key: "settings",
-    icon: <SettingOutlined />,
-    label: "Settings",
+    key: "master-data",
+    icon: <DatabaseOutlined />,
+    label: "Master Data",
     children: [
       {
-        key: "/settings/profile",
-        icon: <UserOutlined />,
-        label: <NavLink to="/settings/profile">Profile</NavLink>,
+        key: "/master-satuan",
+        icon: <ColumnWidthOutlined />,
+        label: <NavLink to="/master-satuan">Satuan</NavLink>,
       },
       {
-        key: "/settings/preference",
-        icon: <HolderOutlined />,
-        label: <NavLink to="/settings/preference">Preference</NavLink>,
-      },
-    ],
-  },
-  {
-    key: "files",
-    icon: <FileAddOutlined />,
-    label: "Files",
-    children: [
-      {
-        key: "/files/upload",
-        icon: <UploadOutlined />,
-        label: <NavLink to="/files/upload">Upload</NavLink>,
+        key: "/master-kategori",
+        icon: <TagsOutlined />,
+        label: <NavLink to="/master-kategori">Kategori</NavLink>,
       },
       {
-        key: "/files/files-table",
-        icon: <ProfileOutlined />,
-        label: <NavLink to="/files/files-table">Files</NavLink>,
+        key: "/master-sub-kategori",
+        icon: <TagOutlined />,
+        label: <NavLink to="/master-sub-kategori">Sub Kategori</NavLink>,
       },
     ],
   },
@@ -65,17 +99,20 @@ const adminItems = [
   },
 ];
 
-function findOpenKeys<T extends { key: string; children?: { key: string }[] }>(items: T[], pathname: string): string[] {
-  const parent = items.find((item) => item.children?.some((child) => child.key === pathname));
-  return parent ? [parent.key] : [];
+function findOpenKeys(items: NonNullable<MenuProps["items"]>, pathname: string): string[] {
+  const parent = items.find(
+    (item) => item && "children" in item && item.children?.some((child) => child && "key" in child && child.key === pathname),
+  );
+  return parent?.key ? [String(parent.key)] : [];
 }
 
 export function Sidebar() {
   const location = useLocation();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const role = useAuthStore((state) => state.user?.role);
-  const items = role === "admin" ? [...baseItems, ...adminItems] : baseItems;
+  const roles = useAuthStore((state) => state.user?.roles ?? []);
+  const isAdmin = roles.some((role) => role.name === "admin");
+  const items = isAdmin ? [...baseItems, ...adminItems] : baseItems;
 
   const menu = (
     <Menu

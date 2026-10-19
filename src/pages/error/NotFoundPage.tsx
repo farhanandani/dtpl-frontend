@@ -9,7 +9,8 @@ export function NotFoundPage() {
         title="404"
         subTitle="Halaman yang kamu cari tidak ditemukan."
         extra={
-          <Link to="/home">
+          // Landing page dinonaktifkan sementara, arahkan balik ke /login.
+          <Link to="/login">
             <Button type="primary">Kembali ke Beranda</Button>
           </Link>
         }

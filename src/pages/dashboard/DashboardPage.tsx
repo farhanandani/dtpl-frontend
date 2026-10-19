@@ -7,7 +7,7 @@ export function DashboardPage() {
     <div>
       <h1 className="text-2xl font-semibold">Dashboard</h1>
       <p className="mt-2 text-gray-600">
-        Halo, {user?.name} ({user?.role})
+        Halo, {user?.name} ({user?.roles.map((role) => role.name).join(", ") || "tanpa role"})
       </p>
     </div>
   );

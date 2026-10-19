@@ -11,7 +11,11 @@ export function UserPage() {
   const columns: TableColumnsType<User> = [
     { title: "Nama", dataIndex: "name" },
     { title: "Email", dataIndex: "email" },
-    { title: "Role", dataIndex: "role" },
+    {
+      title: "Role",
+      dataIndex: "roles",
+      render: (roles: User["roles"]) => (roles.length > 0 ? roles.map((role) => role.name).join(", ") : "-"),
+    },
     {
       title: "Aksi",
       fixed: "right",
@@ -78,11 +82,14 @@ export function UserPage() {
           </Form.Item>
 
           {editingUser && (
-            <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+            <Form.Item name="roles" label="Role" rules={[{ required: true }]}>
               <Select
+                mode="multiple"
                 options={[
                   { value: "admin", label: "Admin" },
-                  { value: "user", label: "User" },
+                  { value: "tengkulak", label: "Tengkulak" },
+                  { value: "akuntan_dapur", label: "Akuntan Dapur" },
+                  { value: "kepala_dapur", label: "Kepala Dapur" },
                 ]}
               />
             </Form.Item>

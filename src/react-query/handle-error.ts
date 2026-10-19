@@ -12,6 +12,10 @@ export function getErrorMessage(error: unknown): string {
     if (!error.response) {
       return "Tidak bisa terhubung ke server, periksa koneksi Anda";
     }
+    // Rate limit (mis. login/forgot-password 5x/menit per IP) — jangan tampilkan pesan mentah dari ThrottlerException.
+    if (error.response.status === 429) {
+      return "Terlalu banyak percobaan, coba lagi dalam beberapa saat.";
+    }
     if (error.response.data?.message) {
       return flattenMessage(error.response.data.message);
     }

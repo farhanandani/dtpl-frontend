@@ -8,7 +8,7 @@ export interface UserFormValues {
   name: string;
   email: string;
   password?: string;
-  role?: Role;
+  roles?: Role[];
 }
 
 export function useForm() {
@@ -30,7 +30,11 @@ export function useForm() {
 
   const openEditModal = (user: User) => {
     setEditingUser(user);
-    form.setFieldsValue(user);
+    form.setFieldsValue({
+      name: user.name,
+      email: user.email,
+      roles: user.roles.map((role) => role.name),
+    });
     setModalOpen(true);
   };
 

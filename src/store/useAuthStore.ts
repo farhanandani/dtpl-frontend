@@ -1,13 +1,21 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type Role = "admin" | "user";
+export type Role = "admin" | "tengkulak" | "akuntan_dapur" | "kepala_dapur";
+
+export interface AuthRole {
+  id: string;
+  name: Role;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  role: Role;
+  // User bisa punya lebih dari satu role (many-to-many di backend).
+  roles: AuthRole[];
   createdAt: string;
   updatedAt: string;
 }

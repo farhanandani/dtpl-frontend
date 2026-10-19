@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { authService } from "../service/auth";
-import type { LoginPayload } from "../service/auth/model";
+import type { ForgotPasswordPayload, LoginPayload, ResetPasswordPayload } from "../service/auth/model";
 import { userService } from "../service/user";
 import type { CreateUserPayload } from "../service/user/model";
 import { useAuthStore } from "../store/useAuthStore";
@@ -19,7 +19,8 @@ export function useLogin() {
     },
     {
       successMessage: "Berhasil login",
-      onSuccess: () => navigate("/dashboard"),
+      // Dashboard belum dipakai, arahkan ke Dapur dulu (bisa diakses semua role, bukan cuma admin).
+      onSuccess: () => navigate("/kitchen"),
     },
   );
 }
@@ -29,6 +30,21 @@ export function useSignup() {
 
   return useApiMutation((payload: CreateUserPayload) => userService.create(payload), {
     successMessage: "Berhasil daftar, silakan login",
+    onSuccess: () => navigate("/login"),
+  });
+}
+
+export function useForgotPassword() {
+  return useApiMutation((payload: ForgotPasswordPayload) => authService.forgotPassword(payload), {
+    successMessage: "Kalau email terdaftar, link reset password sudah dikirim",
+  });
+}
+
+export function useResetPassword() {
+  const navigate = useNavigate();
+
+  return useApiMutation((payload: ResetPasswordPayload) => authService.resetPassword(payload), {
+    successMessage: "Password berhasil direset, silakan login",
     onSuccess: () => navigate("/login"),
   });
 }
