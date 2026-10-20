@@ -10,12 +10,19 @@ export interface AuthRole {
   updatedAt: string;
 }
 
+export interface AuthKitchen {
+  id: string;
+  name: string;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   // User bisa punya lebih dari satu role (many-to-many di backend).
   roles: AuthRole[];
+  // Dapur tempat user ditugaskan. Kepala/Akuntan Dapur maks. 1, Tengkulak bisa banyak, Superadmin kosong.
+  kitchens: AuthKitchen[];
   createdAt: string;
   updatedAt: string;
 }

@@ -9,6 +9,7 @@ import { LoginPage } from "../pages/login/LoginPage";
 // import { SignupPage } from "../pages/signup/SignupPage";
 import ForgotPasswordPage from "../pages/forgot-password";
 import ResetPasswordPage from "../pages/reset-password";
+import ActivatePage from "../pages/activate";
 // Dashboard, Settings, dan Files dinonaktifkan sementara, cuma Dapur & User Management yang aktif.
 // import { DashboardPage } from "../pages/dashboard/DashboardPage";
 import { UserPage } from "../pages/user/UserPage";
@@ -16,12 +17,17 @@ import { KitchenPage } from "../pages/kitchen/KitchenPage";
 import { MasterSatuanPage } from "../pages/master-satuan/MasterSatuanPage";
 import { MasterKategoriPage } from "../pages/master-kategori/MasterKategoriPage";
 import { MasterSubKategoriPage } from "../pages/master-sub-kategori/MasterSubKategoriPage";
+import { TengkulakPage } from "../pages/tengkulak/TengkulakPage";
+import { ProductPage } from "../pages/product/ProductPage";
+import { CatalogPage } from "../pages/catalog/CatalogPage";
+import { OrderPage } from "../pages/order/OrderPage";
 // import ProfilePage from "../pages/settings/profile";
 // import PreferencePage from "../pages/settings/preference";
 import { NotFoundPage } from "../pages/error/NotFoundPage";
 import { GuestRoute } from "./GuestRoute";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RoleRoute } from "./RoleRoute";
+import { KitchenAssignedRoute } from "./KitchenAssignedRoute";
 import { RootLayout } from "./RootLayout";
 // import FilesPage from "../pages/files/files";
 // import UploadPage from "../pages/files/upload";
@@ -38,6 +44,8 @@ export const router = createBrowserRouter([
           { path: "login", element: <LoginPage /> },
           { path: "forgot-password", element: <ForgotPasswordPage /> },
           { path: "reset-password", element: <ResetPasswordPage /> },
+          // Dari link aktivasi di email akun baru.
+          { path: "activate", element: <ActivatePage /> },
           // Landing page & signup dinonaktifkan sementara, pakai PublicLayout (header+footer) kalau diaktifkan lagi.
           // {
           //   element: <PublicLayout />,
@@ -55,20 +63,47 @@ export const router = createBrowserRouter([
           {
             element: <DashboardLayout />,
             children: [
-              // Dashboard, Settings, dan Files dinonaktifkan sementara, belum dihapus siapa tahu dipakai lagi.
-              // { path: "dashboard", element: <DashboardPage /> },
-              // { path: "settings/profile", element: <ProfilePage /> },
-              // { path: "settings/preference", element: <PreferencePage /> },
-              // { path: "files/files-table", element: <FilesPage /> },
-              // { path: "files/upload", element: <UploadPage /> },
-              // Dapur & Master Data bisa diakses semua role yang login (GET-nya tidak dibatasi admin di backend).
-              { path: "kitchen", element: <KitchenPage /> },
-              { path: "master-satuan", element: <MasterSatuanPage /> },
-              { path: "master-kategori", element: <MasterKategoriPage /> },
-              { path: "master-sub-kategori", element: <MasterSubKategoriPage /> },
               {
-                element: <RoleRoute allow={["admin"]} />,
-                children: [{ path: "users", element: <UserPage /> }],
+                // Kepala/Akuntan Dapur yang belum punya dapur cuma lihat pesan "belum ditugaskan".
+                element: <KitchenAssignedRoute />,
+                children: [
+                  // Dashboard, Settings, dan Files dinonaktifkan sementara, belum dihapus siapa tahu dipakai lagi.
+                  // { path: "dashboard", element: <DashboardPage /> },
+                  // { path: "settings/profile", element: <ProfilePage /> },
+                  // { path: "settings/preference", element: <PreferencePage /> },
+                  // { path: "files/files-table", element: <FilesPage /> },
+                  // { path: "files/upload", element: <UploadPage /> },
+                  {
+                    element: <RoleRoute allow={["admin"]} />,
+                    children: [
+                      { path: "kitchen", element: <KitchenPage /> },
+                      { path: "master-satuan", element: <MasterSatuanPage /> },
+                      { path: "master-kategori", element: <MasterKategoriPage /> },
+                      { path: "master-sub-kategori", element: <MasterSubKategoriPage /> },
+                    ],
+                  },
+                  {
+                    // Superadmin semua user, Akuntan Dapur tambah/ubah user di dapurnya, Kepala Dapur hanya lihat.
+                    element: <RoleRoute allow={["admin", "akuntan_dapur", "kepala_dapur"]} />,
+                    children: [{ path: "users", element: <UserPage /> }],
+                  },
+                  {
+                    element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur"]} />,
+                    children: [
+                      { path: "katalog", element: <CatalogPage /> },
+                      { path: "tengkulak", element: <TengkulakPage /> },
+                    ],
+                  },
+                  {
+                    element: <RoleRoute allow={["tengkulak"]} />,
+                    children: [{ path: "produk", element: <ProductPage /> }],
+                  },
+                  {
+                    // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak). Superadmin tidak punya akses pesanan.
+                    element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur", "tengkulak"]} />,
+                    children: [{ path: "pesanan", element: <OrderPage /> }],
+                  },
+                ],
               },
             ],
           },

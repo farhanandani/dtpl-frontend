@@ -9,8 +9,9 @@ export function ForbiddenPage() {
         title="403"
         subTitle="Maaf, kamu tidak punya akses ke halaman ini."
         extra={
-          <Link to="/dashboard">
-            <Button type="primary">Kembali ke Dashboard</Button>
+          // "/" otomatis diarahkan ke halaman awal sesuai role.
+          <Link to="/">
+            <Button type="primary">Kembali ke Beranda</Button>
           </Link>
         }
       />

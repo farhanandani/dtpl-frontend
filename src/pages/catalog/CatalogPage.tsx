@@ -1,0 +1,262 @@
+import { LockOutlined, SearchOutlined, TruckOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Descriptions, Divider, Empty, Form, Input, InputNumber, Modal, Pagination, Select, Spin, Tag } from "antd";
+import { CATALOG_PAGE_SIZE, useForm } from "./useForm";
+import type { Product } from "../../service/product/model";
+import { useRole } from "../../hooks/useRole";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { PageHeader } from "../../components/PageHeader";
+import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
+import { ProductThumb } from "../../components/ProductThumb";
+import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
+
+const todayISO = () => {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 10);
+};
+
+interface ProductCardProps {
+  product: Product;
+  canOrder: boolean;
+  onOpen: (product: Product) => void;
+}
+
+function ProductCard({ product, canOrder, onOpen }: ProductCardProps) {
+  const soldOut = product.stock <= 0;
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-px hover:shadow-lg">
+      <div className="grid h-28 place-items-center bg-gradient-to-br from-green-50 to-yellow-50 text-5xl">
+        {product.photos[0] ? <img src={product.photos[0].url} alt={product.name} className="h-full w-full object-cover" /> : product.masterKategoriIcon}
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+        <div>
+          <Tag>{product.masterKategoriName}</Tag>
+        </div>
+        <h3 className="text-base font-semibold">{product.name}</h3>
+        <div className="flex items-center gap-1.5 text-sm text-gray-500">
+          <TruckOutlined /> {product.tengkulakName}
+        </div>
+        <div className="text-[17px] font-bold text-emerald-800">
+          {formatRupiah(product.price)} <small className="font-normal text-gray-500">/ {product.masterSatuanSymbol}</small>
+        </div>
+        {product.gramPerUnit && <div className="text-xs text-gray-500">{formatConversion(product.gramPerUnit, product.masterSatuanSymbol)}</div>}
+        <div className={soldOut ? "font-semibold text-red-600" : "text-emerald-700"}>
+          {soldOut ? "Stok habis" : `Stok ${formatNumber(product.stock)} ${product.masterSatuanSymbol}`}
+        </div>
+      </div>
+      <div className="flex gap-2 px-3.5 pb-3.5">
+        <Button className="flex-1" onClick={() => onOpen(product)}>
+          Detail
+        </Button>
+        {canOrder && (
+          <Button className="flex-1" type="primary" disabled={soldOut} onClick={() => onOpen(product)}>
+            {soldOut ? "Habis" : "Pesan"}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function CatalogPage() {
+  const {
+    page,
+    setPage,
+    search,
+    handleSearchChange,
+    kategoriId,
+    handleKategoriChange,
+    onlyMyKitchen,
+    handleOnlyMyKitchenChange,
+    catalogQuery,
+    kategoriOptions,
+    selectedProduct,
+    openProduct,
+    closeProduct,
+    orderForm,
+    handleOrderSubmit,
+    isOrdering,
+  } = useForm();
+  const { isAkuntan, isKepala, myKitchen } = useRole();
+  const isMobile = useIsMobile();
+  const quantity = Form.useWatch("quantity", orderForm) ?? 0;
+
+  const products = catalogQuery.data?.items ?? [];
+  // Pemesanan cuma oleh Akuntan Dapur, dan produknya masih ada stok.
+  const canOrderSelected = isAkuntan && selectedProduct !== null && selectedProduct.stock > 0;
+
+  return (
+    <div>
+      <PageHeader
+        title="Katalog Produk"
+        subtitle={
+          <span>
+            Pesanan dikirim ke <b>{myKitchen?.name}</b>.
+          </span>
+        }
+        actions={isKepala && <ReadOnlyBadge />}
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <Input
+          className="max-w-xs"
+          allowClear
+          prefix={<SearchOutlined className="text-gray-400" />}
+          placeholder="Cari nama produk atau kategori"
+          value={search}
+          onChange={(event) => handleSearchChange(event.target.value)}
+        />
+        <Select className="w-48" allowClear placeholder="Semua kategori" options={kategoriOptions} value={kategoriId} onChange={handleKategoriChange} />
+        <Checkbox checked={onlyMyKitchen} onChange={(event) => handleOnlyMyKitchenChange(event.target.checked)}>
+          Hanya tengkulak di dapur saya
+        </Checkbox>
+      </div>
+
+      <Spin spinning={catalogQuery.isFetching}>
+        {products.length === 0 && !catalogQuery.isLoading ? (
+          <div className="rounded-xl border border-dashed border-gray-200 py-14">
+            <Empty description={<span className="font-semibold">Produk tidak ditemukan</span>}>Coba kata kunci atau kategori lain.</Empty>
+          </div>
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} canOrder={isAkuntan} onOpen={openProduct} />
+            ))}
+          </div>
+        )}
+      </Spin>
+
+      {(catalogQuery.data?.meta.total ?? 0) > CATALOG_PAGE_SIZE && (
+        <Pagination
+          className="mt-4 flex justify-end"
+          current={page}
+          pageSize={CATALOG_PAGE_SIZE}
+          total={catalogQuery.data?.meta.total}
+          onChange={setPage}
+          showSizeChanger={false}
+        />
+      )}
+
+      <Modal
+        title={canOrderSelected ? `Pesan · ${selectedProduct?.name}` : "Detail Produk"}
+        open={Boolean(selectedProduct)}
+        onCancel={closeProduct}
+        width={canOrderSelected ? 640 : 520}
+        footer={
+          canOrderSelected
+            ? [
+                <Button key="cancel" onClick={closeProduct}>
+                  Batal
+                </Button>,
+                <Button key="order" type="primary" loading={isOrdering} onClick={() => orderForm.submit()}>
+                  Buat Pesanan
+                </Button>,
+              ]
+            : null
+        }
+      >
+        {selectedProduct && (
+          <>
+            {selectedProduct.photos.length > 0 && (
+              <div className="mb-3 flex gap-2">
+                {selectedProduct.photos.map((photo, index) => (
+                  <img
+                    key={photo.id}
+                    src={photo.url}
+                    alt={`Foto ${index + 1} ${selectedProduct.name}`}
+                    className="h-21 w-21 rounded-lg border border-gray-200 object-cover"
+                  />
+                ))}
+              </div>
+            )}
+
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label="Produk">
+                <span className="flex items-center gap-2">
+                  {selectedProduct.photos.length === 0 && <ProductThumb product={selectedProduct} size={28} />}
+                  {selectedProduct.name}
+                </span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Kategori">{selectedProduct.masterKategoriName}</Descriptions.Item>
+              <Descriptions.Item label="Tengkulak">
+                {selectedProduct.tengkulakName} <span className="ml-1 text-gray-500">· {selectedProduct.tengkulakAddress}</span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Harga">
+                {formatRupiah(selectedProduct.price)} / {selectedProduct.masterSatuanSymbol}
+              </Descriptions.Item>
+              {selectedProduct.gramPerUnit && (
+                <Descriptions.Item label="Konversi">{formatConversion(selectedProduct.gramPerUnit, selectedProduct.masterSatuanSymbol)}</Descriptions.Item>
+              )}
+              <Descriptions.Item label="Stok tersedia">
+                {selectedProduct.stock <= 0 ? (
+                  <span className="font-semibold text-red-600">Habis</span>
+                ) : (
+                  `${formatNumber(selectedProduct.stock)} ${selectedProduct.masterSatuanSymbol}`
+                )}
+              </Descriptions.Item>
+              {selectedProduct.description && <Descriptions.Item label="Deskripsi">{selectedProduct.description}</Descriptions.Item>}
+            </Descriptions>
+
+            {isKepala && (
+              <Alert
+                className="mt-3"
+                type="warning"
+                showIcon
+                icon={<LockOutlined />}
+                title="Kepala Dapur hanya dapat melihat. Pemesanan dilakukan oleh Akuntan Dapur."
+              />
+            )}
+            {selectedProduct.stock <= 0 && <Alert className="mt-3" type="error" showIcon title="Stok habis, produk tidak dapat dipesan." />}
+
+            {canOrderSelected && (
+              <>
+                <Divider className="my-3" />
+                <Form form={orderForm} layout="vertical" onFinish={handleOrderSubmit}>
+                  <div className={isMobile ? "grid grid-cols-1" : "grid grid-cols-2 gap-x-3.5"}>
+                    <Form.Item
+                      name="quantity"
+                      label={`Jumlah (${selectedProduct.masterSatuanSymbol})`}
+                      extra={`Maks. ${formatNumber(selectedProduct.stock)} ${selectedProduct.masterSatuanSymbol}`}
+                      rules={[
+                        { required: true, message: "Jumlah harus lebih dari 0" },
+                        {
+                          type: "number",
+                          max: selectedProduct.stock,
+                          message: `Jumlah melebihi stok tersedia (${formatNumber(selectedProduct.stock)} ${selectedProduct.masterSatuanSymbol})`,
+                        },
+                      ]}
+                    >
+                      <InputNumber className="w-full" min={1} precision={0} />
+                    </Form.Item>
+                    <Form.Item
+                      name="deliveryDate"
+                      label="Tanggal pengiriman"
+                      rules={[
+                        { required: true, message: "Tanggal pengiriman wajib diisi" },
+                        {
+                          validator: (_, value?: string) =>
+                            value && value < todayISO()
+                              ? Promise.reject(new Error("Tanggal pengiriman tidak boleh sebelum hari ini"))
+                              : Promise.resolve(),
+                        },
+                      ]}
+                    >
+                      <Input type="date" min={todayISO()} />
+                    </Form.Item>
+                  </div>
+                  <Form.Item name="note" label="Catatan (Opsional)">
+                    <Input placeholder="mis. antar sebelum jam 8" />
+                  </Form.Item>
+                  <div className="flex justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 font-semibold">
+                    <span>Total</span>
+                    <span>{formatRupiah(quantity * selectedProduct.price)}</span>
+                  </div>
+                </Form>
+              </>
+            )}
+          </>
+        )}
+      </Modal>
+    </div>
+  );
+}

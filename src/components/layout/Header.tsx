@@ -4,22 +4,36 @@ import type { MenuProps } from "antd";
 import { LogoutOutlined, UserOutlined } from "@ant-design/icons";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useLogout } from "../../react-query/useAuth";
+import { ROLE_LABEL } from "../../lib/labels";
 
 export function Header() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const logout = useLogout();
 
+  // Halaman Profile dinonaktifkan sementara, jadi dropdown cuma berisi info akun + Logout.
   const profileMenuItems: MenuProps["items"] = [
     {
-      key: "profile",
-      icon: <UserOutlined />,
-      label: <Link to="/settings/profile">Profile</Link>,
+      key: "who",
+      disabled: true,
+      style: { cursor: "default" },
+      label: (
+        <div className="py-1 text-gray-800">
+          <div className="font-semibold">{user?.name}</div>
+          <div className="text-xs text-gray-500">{user?.email}</div>
+          <div className="text-xs text-gray-500">
+            {[user?.roles.map((role) => ROLE_LABEL[role.name]).join(", "), (user?.kitchens ?? []).map((kitchen) => kitchen.name).join(", ")]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+        </div>
+      ),
     },
+    { type: "divider" },
     {
       key: "logout",
       icon: <LogoutOutlined />,
-      label: "Logout",
+      label: "Keluar",
       danger: true,
       onClick: () => logout.mutate(),
     },
@@ -49,7 +63,7 @@ export function Header() {
   return (
     <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
       {/* Landing page dinonaktifkan sementara, logo diarahkan ke /login. */}
-      <Link to="/login" className="text-lg font-semibold">
+      <Link to="/login" className="text-xl font-bold tracking-tight" style={{ color: "#0e90b0" }}>
         PanenHub
       </Link>
 

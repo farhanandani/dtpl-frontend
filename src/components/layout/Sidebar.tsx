@@ -12,6 +12,10 @@ import {
   ColumnWidthOutlined,
   TagsOutlined,
   TagOutlined,
+  ShoppingCartOutlined,
+  FileTextOutlined,
+  TruckOutlined,
+  InboxOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -19,9 +23,19 @@ import {
   // UploadOutlined,
 } from "@ant-design/icons";
 import { useIsMobile } from "../../hooks/useIsMobile";
-import { useAuthStore } from "../../store/useAuthStore";
+import { useRole } from "../../hooks/useRole";
 
-const baseItems: NonNullable<MenuProps["items"]> = [
+type MenuItems = NonNullable<MenuProps["items"]>;
+
+const usersItem = {
+  key: "/users",
+  icon: <TeamOutlined />,
+  label: <NavLink to="/users">User Management</NavLink>,
+};
+
+// Superadmin: Dapur, Master Data, User Management. Superadmin tidak punya menu Pesanan
+// (tidak boleh melihat transaksi antara dapur dan tengkulak).
+const adminItems: MenuItems = [
   // Dashboard, Settings, dan Files disembunyikan sementara dari sidebar, belum dihapus siapa tahu dipakai lagi.
   // {
   //   key: "/dashboard",
@@ -89,17 +103,49 @@ const baseItems: NonNullable<MenuProps["items"]> = [
       },
     ],
   },
+  usersItem,
 ];
 
-const adminItems = [
+// Akuntan Dapur & Kepala Dapur (Kepala Dapur sama, tapi hanya baca).
+const dapurItems: MenuItems = [
   {
-    key: "/users",
-    icon: <TeamOutlined />,
-    label: <NavLink to="/users">User Management</NavLink>,
+    key: "/katalog",
+    icon: <ShoppingCartOutlined />,
+    label: <NavLink to="/katalog">Katalog Produk</NavLink>,
+  },
+  {
+    key: "/pesanan",
+    icon: <FileTextOutlined />,
+    label: <NavLink to="/pesanan">Pesanan Saya</NavLink>,
+  },
+  {
+    key: "/tengkulak",
+    icon: <TruckOutlined />,
+    label: <NavLink to="/tengkulak">Tengkulak</NavLink>,
+  },
+  usersItem,
+];
+
+const tengkulakItems: MenuItems = [
+  {
+    key: "/produk",
+    icon: <InboxOutlined />,
+    label: <NavLink to="/produk">Produk Saya</NavLink>,
+  },
+  {
+    key: "/pesanan",
+    icon: <FileTextOutlined />,
+    label: <NavLink to="/pesanan">Pesanan Masuk</NavLink>,
   },
 ];
 
-function findOpenKeys(items: NonNullable<MenuProps["items"]>, pathname: string): string[] {
+function menuFor({ isAdmin, isDapurRole, isTengkulak }: { isAdmin: boolean; isDapurRole: boolean; isTengkulak: boolean }): MenuItems {
+  const items = [...(isAdmin ? adminItems : []), ...(isDapurRole ? dapurItems : []), ...(isTengkulak ? tengkulakItems : [])];
+  // Buang menu dobel kalau user punya lebih dari satu role.
+  return items.filter((item, index) => items.findIndex((other) => other?.key === item?.key) === index);
+}
+
+function findOpenKeys(items: MenuItems, pathname: string): string[] {
   const parent = items.find(
     (item) => item && "children" in item && item.children?.some((child) => child && "key" in child && child.key === pathname),
   );
@@ -110,9 +156,7 @@ export function Sidebar() {
   const location = useLocation();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const roles = useAuthStore((state) => state.user?.roles ?? []);
-  const isAdmin = roles.some((role) => role.name === "admin");
-  const items = isAdmin ? [...baseItems, ...adminItems] : baseItems;
+  const items = menuFor(useRole());
 
   const menu = (
     <Menu
