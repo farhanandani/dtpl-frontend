@@ -1,12 +1,14 @@
 import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
 import {
+  activateAccountPayloadSchema,
   authTokensSchema,
   forgotPasswordPayloadSchema,
   loginPayloadSchema,
   messageResponseSchema,
   resetPasswordPayloadSchema,
   userProfileSchema,
+  type ActivateAccountPayload,
   type AuthTokensResponse,
   type ForgotPasswordPayload,
   type LoginPayload,
@@ -31,6 +33,12 @@ export const authService = {
   async resetPassword(payload: ResetPasswordPayload): Promise<MessageResponse> {
     const validPayload = resetPasswordPayloadSchema.parse(payload);
     const response = await api.post<ApiSuccess<MessageResponse>>("/auth/reset-password", validPayload);
+    return messageResponseSchema.parse(response.data.data);
+  },
+
+  async activate(payload: ActivateAccountPayload): Promise<MessageResponse> {
+    const validPayload = activateAccountPayloadSchema.parse(payload);
+    const response = await api.post<ApiSuccess<MessageResponse>>("/auth/activate", validPayload);
     return messageResponseSchema.parse(response.data.data);
   },
 

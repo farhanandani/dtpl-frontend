@@ -41,12 +41,27 @@ export const roleEntitySchema = z.object({
 });
 export type RoleEntity = z.infer<typeof roleEntitySchema>;
 
+export const kitchenRefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type KitchenRef = z.infer<typeof kitchenRefSchema>;
+
 export const userProfileSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
   roles: z.array(roleEntitySchema),
+  // Default [] supaya tetap jalan dengan backend yang belum kirim field ini.
+  kitchens: z.array(kitchenRefSchema).default([]),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type UserProfile = z.infer<typeof userProfileSchema>;
+
+// Dari link aktivasi di email: user baru set password sendiri (akun baru tidak pakai password awal).
+export const activateAccountPayloadSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8),
+});
+export type ActivateAccountPayload = z.infer<typeof activateAccountPayloadSchema>;

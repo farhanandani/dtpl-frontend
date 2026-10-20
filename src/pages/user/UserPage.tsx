@@ -1,12 +1,131 @@
-import { DeleteOutlined, EditOutlined, UserAddOutlined } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Popconfirm, Select, Table, Tooltip } from "antd";
-import type { TableColumnsType } from "antd";
-import { useForm } from "./useForm";
+import { DeleteOutlined, EditOutlined, MailOutlined, SearchOutlined, UserAddOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
+import type { FormInstance, TableColumnsType } from "antd";
+import { useForm, type UserFormValues } from "./useForm";
 import type { User } from "../../service/user/model";
+import type { Kitchen } from "../../service/kitchen/model";
+import type { Role } from "../../store/useAuthStore";
+import { useRole } from "../../hooks/useRole";
+import { PageHeader } from "../../components/PageHeader";
+import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
+import { PASSWORD_MESSAGE, PASSWORD_PATTERN, ROLE_COLOR, ROLE_LABEL } from "../../lib/labels";
+
+interface KitchenFieldProps {
+  form: FormInstance<UserFormValues>;
+  kitchens: Kitchen[];
+  editingUser: User | null;
+}
+
+// Isi field "Dapur" tergantung role akun yang dibuat dan siapa yang membuat.
+function KitchenField({ form, kitchens, editingUser }: KitchenFieldProps) {
+  const { isAdmin, myKitchen } = useRole();
+  const role = Form.useWatch("role", form);
+
+  if (!role) return <div className="mb-3 text-xs text-gray-500">Pilih role untuk menentukan dapur (opsional).</div>;
+
+  if (role === "admin") {
+    return <Alert className="mb-3" type="info" showIcon title="Superadmin tidak terikat ke dapur tertentu." />;
+  }
+
+  if (!isAdmin) {
+    const name = editingUser ? editingUser.kitchens.map((kitchen) => kitchen.name).join(", ") || "-" : (myKitchen?.name ?? "-");
+    return (
+      <Form.Item
+        label="Dapur"
+        extra={editingUser ? "Perpindahan dapur hanya dapat dilakukan Superadmin." : "Akun otomatis ditugaskan ke dapur Anda."}
+      >
+        <Input value={name} disabled />
+      </Form.Item>
+    );
+  }
+
+  if (role === "tengkulak") {
+    return (
+      <Form.Item
+        name="kitchenIds"
+        label={
+          <span>
+            Dapur <span className="text-gray-500">(opsional, boleh lebih dari satu)</span>
+          </span>
+        }
+        extra="Tengkulak dapat melayani beberapa dapur sekaligus."
+      >
+        <Checkbox.Group options={kitchens.map((kitchen) => ({ value: kitchen.id, label: kitchen.name }))} />
+      </Form.Item>
+    );
+  }
+
+  if (role === "kepala_dapur" && editingUser && editingUser.kitchens.length > 0) {
+    return (
+      <Form.Item label="Dapur" extra="Kepala Dapur tidak dapat dipindah ke dapur lain.">
+        <Input value={editingUser.kitchens[0].name} disabled />
+      </Form.Item>
+    );
+  }
+
+  const options = kitchens.map((kitchen) => {
+    // 1 dapur = 1 Kepala Dapur: dapur yang sudah punya kepala tidak bisa dipilih.
+    const blocked = role === "kepala_dapur" && Boolean(kitchen.kepalaDapurName) && kitchen.kepalaDapurId !== editingUser?.id;
+    return { value: kitchen.id, label: blocked ? `${kitchen.name} (sudah ada Kepala Dapur)` : kitchen.name, disabled: blocked };
+  });
+
+  return (
+    <Form.Item
+      name="kitchenId"
+      label={
+        <span>
+          Dapur <span className="text-gray-500">(opsional)</span>
+        </span>
+      }
+      extra={
+        role === "kepala_dapur"
+          ? "1 dapur hanya 1 Kepala Dapur. Setelah ditugaskan, Kepala Dapur tidak dapat dipindah."
+          : "Akuntan Dapur dapat dipindah ke dapur mana pun. Satu dapur boleh memiliki banyak Akuntan Dapur."
+      }
+    >
+      <Select allowClear options={options} placeholder="Belum ditugaskan ke dapur" />
+    </Form.Item>
+  );
+}
 
 export function UserPage() {
-  const { page, setPage, usersQuery, form, modalOpen, editingUser, openCreateModal, openEditModal, closeModal, handleSubmit, deleteUser, isSaving } =
-    useForm();
+  const {
+    page,
+    setPage,
+    search,
+    handleSearchChange,
+    roleFilter,
+    handleRoleFilterChange,
+    usersQuery,
+    kitchens,
+    canWrite,
+    form,
+    modalOpen,
+    editingUser,
+    openCreateModal,
+    openEditModal,
+    closeModal,
+    handleSubmit,
+    deleteUser,
+    resendActivation,
+    isSaving,
+  } = useForm();
+  const { user: me, isAdmin, isAkuntan, isKepala, myKitchen } = useRole();
+
+  const roleChoices: Role[] = isAdmin ? ["akuntan_dapur", "kepala_dapur", "tengkulak", "admin"] : ["akuntan_dapur", "kepala_dapur", "tengkulak"];
+  const roleOptions = roleChoices.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
+
+  const subtitle = isAdmin ? (
+    "Seluruh pengguna. Dapur boleh dikosongkan saat membuat akun dan ditugaskan nanti. Akun baru menerima link aktivasi lewat email."
+  ) : isAkuntan ? (
+    <span>
+      Pengguna di <b>{myKitchen?.name}</b>. Akun baru otomatis ditugaskan ke dapur Anda.
+    </span>
+  ) : (
+    <span>
+      Pengguna di <b>{myKitchen?.name}</b>.
+    </span>
+  );
 
   const columns: TableColumnsType<User> = [
     { title: "Nama", dataIndex: "name" },
@@ -14,32 +133,91 @@ export function UserPage() {
     {
       title: "Role",
       dataIndex: "roles",
-      render: (roles: User["roles"]) => (roles.length > 0 ? roles.map((role) => role.name).join(", ") : "-"),
+      render: (roles: User["roles"]) =>
+        roles.length > 0
+          ? roles.map((role) => (
+              <Tag key={role.id} color={ROLE_COLOR[role.name]}>
+                {ROLE_LABEL[role.name]}
+              </Tag>
+            ))
+          : "-",
     },
     {
-      title: "Aksi",
-      fixed: "right",
-      width: 90,
-      render: (_, user) => (
-        <div className="flex gap-1">
-          <Tooltip title="Edit">
-            <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(user)} />
-          </Tooltip>
-          <Popconfirm title="Hapus user ini?" onConfirm={() => deleteUser.mutate(user.id)}>
-            <Tooltip title="Hapus">
-              <Button size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
-        </div>
-      ),
+      title: "Dapur",
+      render: (_, user) => {
+        if (user.kitchens.length > 0) return user.kitchens.map((kitchen) => <Tag key={kitchen.id}>{kitchen.name}</Tag>);
+        if (user.roles.some((role) => role.name === "admin")) return <Tag>Semua dapur</Tag>;
+        return <Tag color="orange">Belum ditugaskan</Tag>;
+      },
     },
+    {
+      title: "Status",
+      dataIndex: "status",
+      render: (status: User["status"]) => (status === "menunggu_aktivasi" ? <Tag color="orange">Menunggu aktivasi</Tag> : <Tag color="green">Aktif</Tag>),
+    },
+    ...(canWrite
+      ? [
+          {
+            title: "Aksi",
+            fixed: "right" as const,
+            width: 120,
+            render: (_: unknown, user: User) => (
+              <div className="flex gap-1">
+                {user.status === "menunggu_aktivasi" && (
+                  <Tooltip title="Kirim ulang link aktivasi">
+                    <Button
+                      size="small"
+                      icon={<MailOutlined />}
+                      loading={resendActivation.isPending && resendActivation.variables === user.id}
+                      onClick={() => resendActivation.mutate(user.id)}
+                    />
+                  </Tooltip>
+                )}
+                <Tooltip title="Edit">
+                  <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(user)} />
+                </Tooltip>
+                {/* Hapus akun cuma Superadmin, dan tidak bisa hapus akun sendiri. */}
+                {isAdmin && user.id !== me?.id && (
+                  <Popconfirm
+                    title="Hapus user?"
+                    description={`Akun ${user.name} (${user.roles.map((role) => ROLE_LABEL[role.name]).join(", ")}) akan dihapus.`}
+                    onConfirm={() => deleteUser.mutate(user.id)}
+                  >
+                    <Tooltip title="Hapus">
+                      <Button size="small" danger icon={<DeleteOutlined />} />
+                    </Tooltip>
+                  </Popconfirm>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">User Management</h1>
-        <Button type="primary" icon={<UserAddOutlined />} onClick={openCreateModal} />
+      <PageHeader
+        title="User Management"
+        subtitle={subtitle}
+        actions={
+          <>
+            {isKepala && <ReadOnlyBadge />}
+            {canWrite && <Button type="primary" icon={<UserAddOutlined />} onClick={openCreateModal} />}
+          </>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap gap-2.5">
+        <Input
+          className="max-w-xs"
+          allowClear
+          prefix={<SearchOutlined className="text-gray-400" />}
+          placeholder="Cari nama atau email"
+          value={search}
+          onChange={(event) => handleSearchChange(event.target.value)}
+        />
+        <Select className="w-44" allowClear placeholder="Semua role" options={roleOptions} value={roleFilter} onChange={handleRoleFilterChange} />
       </div>
 
       <Table
@@ -61,39 +239,48 @@ export function UserPage() {
         open={modalOpen}
         onCancel={closeModal}
         onOk={() => form.submit()}
+        okText={editingUser ? "Simpan" : "Tambah"}
         confirmLoading={isSaving}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
-          <Form.Item name="name" label="Nama" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-
-          <Form.Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
+          <Form.Item name="name" label="Nama" rules={[{ required: true, message: "Nama wajib diisi" }]}>
             <Input />
           </Form.Item>
 
           <Form.Item
-            name="password"
-            label="Password"
-            rules={[{ required: !editingUser, min: 6 }]}
-            extra={editingUser ? "Kosongkan kalau tidak ingin mengubah password" : undefined}
+            name="email"
+            label="Email"
+            extra={editingUser ? undefined : "Link aktivasi akan dikirim otomatis ke email ini."}
+            rules={[
+              { required: true, message: "Email wajib diisi" },
+              { type: "email", message: "Format email tidak valid" },
+            ]}
           >
-            <Input.Password />
+            <Input />
           </Form.Item>
 
-          {editingUser && (
-            <Form.Item name="roles" label="Role" rules={[{ required: true }]}>
-              <Select
-                mode="multiple"
-                options={[
-                  { value: "admin", label: "Admin" },
-                  { value: "tengkulak", label: "Tengkulak" },
-                  { value: "akuntan_dapur", label: "Akuntan Dapur" },
-                  { value: "kepala_dapur", label: "Kepala Dapur" },
-                ]}
-              />
+          {/* Akun yang belum aktif belum punya password; password dibuat sendiri lewat link aktivasi. */}
+          {editingUser?.status === "aktif" && (
+            <Form.Item
+              name="password"
+              label="Password"
+              extra="Kosongkan kalau tidak ingin mengubah password"
+              rules={[{ pattern: PASSWORD_PATTERN, message: PASSWORD_MESSAGE }]}
+            >
+              <Input.Password />
             </Form.Item>
           )}
+
+          <Form.Item
+            name="role"
+            label="Role"
+            rules={[{ required: true, message: "Role wajib dipilih" }]}
+            extra={editingUser ? "Role tidak dapat diubah setelah akun dibuat." : undefined}
+          >
+            <Select options={roleOptions} placeholder="Pilih role" disabled={Boolean(editingUser)} />
+          </Form.Item>
+
+          <KitchenField form={form} kitchens={kitchens} editingUser={editingUser} />
         </Form>
       </Modal>
     </div>

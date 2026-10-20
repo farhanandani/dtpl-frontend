@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Form } from "antd";
 import { useAvailableKepalaDapur, useCreateKitchen, useDeleteKitchen, useKitchens, useUpdateKitchen } from "../../react-query/useKitchen";
-import type { CreateKitchenPayload, Kitchen } from "../../service/kitchen/model";
+import type { Kitchen } from "../../service/kitchen/model";
+
+export type KepalaDapurMode = "new" | "pick";
 
 export interface KitchenFormValues {
   name: string;
   address: string;
-  // Optional: waktu edit, kosongin berarti tetap pakai kepala dapur yang sekarang.
+  // Cuma dipakai waktu tambah dapur. Kepala Dapur tidak dapat diganti lewat edit.
+  kepalaMode?: KepalaDapurMode;
   kepalaDapurId?: string;
+  kepalaName?: string;
+  kepalaEmail?: string;
 }
 
 export function useForm() {
@@ -30,24 +35,30 @@ export function useForm() {
   const openCreateModal = () => {
     setEditingKitchen(null);
     form.resetFields();
+    form.setFieldsValue({ kepalaMode: "new" });
     setModalOpen(true);
   };
 
   const openEditModal = (kitchen: Kitchen) => {
     setEditingKitchen(kitchen);
-    // kepalaDapurId sengaja dikosongin: kepala dapur yang sekarang gak ada di list "available"
-    // (karena udah ditugaskan), jadi biarin kosong kalau admin gak mau ganti.
-    form.setFieldsValue({ name: kitchen.name, address: kitchen.address, kepalaDapurId: undefined });
+    form.setFieldsValue({ name: kitchen.name, address: kitchen.address });
     setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSubmit = async (values: KitchenFormValues) => {
+    const { name, address } = values;
     if (editingKitchen) {
-      await updateKitchen.mutateAsync({ id: editingKitchen.id, payload: values });
+      await updateKitchen.mutateAsync({ id: editingKitchen.id, payload: { name, address } });
+    } else if (values.kepalaMode === "pick") {
+      await createKitchen.mutateAsync({ name, address, kepalaDapurId: values.kepalaDapurId });
     } else {
-      await createKitchen.mutateAsync(values as CreateKitchenPayload);
+      await createKitchen.mutateAsync({
+        name,
+        address,
+        kepalaDapurBaru: { name: values.kepalaName ?? "", email: values.kepalaEmail ?? "" },
+      });
     }
     closeModal();
   };

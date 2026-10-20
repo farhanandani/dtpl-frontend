@@ -33,4 +33,8 @@ export const userService = {
   async remove(id: string): Promise<void> {
     await api.delete(`/users/${id}`);
   },
+
+  async resendActivation(id: string): Promise<void> {
+    await api.post(`/users/${id}/resend-activation`);
+  },
 };

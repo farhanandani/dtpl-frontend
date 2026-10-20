@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Form } from "antd";
 import { useCreateMasterSatuan, useDeleteMasterSatuan, useMasterSatuanList, useUpdateMasterSatuan } from "../../react-query/useMasterSatuan";
-import type { CreateMasterSatuanPayload, MasterSatuan } from "../../service/master-satuan/model";
+import type { CreateMasterSatuanPayload, MasterSatuan, SatuanType } from "../../service/master-satuan/model";
 
 export interface MasterSatuanFormValues {
   name: string;
   symbol: string;
+  type: SatuanType;
   description?: string;
 }
 
@@ -23,6 +24,7 @@ export function useForm() {
   const openCreateModal = () => {
     setEditingMasterSatuan(null);
     form.resetFields();
+    form.setFieldsValue({ type: "baku" });
     setModalOpen(true);
   };
 
@@ -31,6 +33,7 @@ export function useForm() {
     form.setFieldsValue({
       name: masterSatuan.name,
       symbol: masterSatuan.symbol,
+      type: masterSatuan.type,
       description: masterSatuan.description ?? undefined,
     });
     setModalOpen(true);

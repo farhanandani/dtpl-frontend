@@ -5,8 +5,8 @@ import { useApiMutation, useApiQuery } from "./useHook";
 
 const kitchensKey = (params: KitchenListParams) => ["kitchens", params] as const;
 
-export function useKitchens(params: KitchenListParams = {}) {
-  return useApiQuery(kitchensKey(params), () => kitchenService.getAll(params));
+export function useKitchens(params: KitchenListParams = {}, options?: { enabled?: boolean }) {
+  return useApiQuery(kitchensKey(params), () => kitchenService.getAll(params), options);
 }
 
 export function useAvailableKepalaDapur() {

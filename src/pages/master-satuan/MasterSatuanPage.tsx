@@ -1,8 +1,8 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Popconfirm, Table, Tooltip } from "antd";
+import { Button, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
-import type { MasterSatuan } from "../../service/master-satuan/model";
+import type { MasterSatuan, SatuanType } from "../../service/master-satuan/model";
 import { useAuthStore } from "../../store/useAuthStore";
 
 export function MasterSatuanPage() {
@@ -26,6 +26,11 @@ export function MasterSatuanPage() {
   const columns: TableColumnsType<MasterSatuan> = [
     { title: "Nama", dataIndex: "name" },
     { title: "Simbol", dataIndex: "symbol" },
+    {
+      title: "Jenis",
+      dataIndex: "type",
+      render: (type: SatuanType) => (type === "turunan" ? <Tag color="purple">Turunan</Tag> : <Tag color="blue">Baku</Tag>),
+    },
     { title: "Deskripsi", dataIndex: "description", render: (description: string | null) => description ?? "-" },
     ...(isAdmin
       ? [
@@ -85,6 +90,25 @@ export function MasterSatuanPage() {
 
           <Form.Item name="symbol" label="Simbol" rules={[{ required: true }]}>
             <Input placeholder="kg" />
+          </Form.Item>
+
+          <Form.Item
+            name="type"
+            label="Jenis Satuan"
+            rules={[{ required: true }]}
+            extra={
+              <>
+                <b>Baku</b>: satuan standar (mis. kg, liter). <b>Turunan</b>: satuan non-standar (mis. ikat, butir); saat dipakai di produk,
+                tengkulak diminta mengisi konversinya ke gram.
+              </>
+            }
+          >
+            <Select
+              options={[
+                { value: "baku", label: "Baku" },
+                { value: "turunan", label: "Turunan" },
+              ]}
+            />
           </Form.Item>
 
           <Form.Item name="description" label="Deskripsi">

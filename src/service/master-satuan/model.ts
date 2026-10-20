@@ -1,9 +1,16 @@
 import { z } from "zod";
 
+// Baku: satuan standar (kg, liter). Turunan: satuan non-standar (ikat, butir) yang
+// waktu dipakai di produk wajib diisi konversinya ke gram oleh tengkulak.
+export const satuanTypeSchema = z.enum(["baku", "turunan"]);
+export type SatuanType = z.infer<typeof satuanTypeSchema>;
+
 export const masterSatuanSchema = z.object({
   id: z.string(),
   name: z.string(),
   symbol: z.string(),
+  // Default supaya tetap jalan dengan backend yang belum kirim field ini.
+  type: satuanTypeSchema.default("baku"),
   // Backend kadang kirim undefined (bukan null) kalau deskripsi gak diisi, jadi toleransikan dua-duanya.
   description: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -14,6 +21,7 @@ export type MasterSatuan = z.infer<typeof masterSatuanSchema>;
 export const createMasterSatuanPayloadSchema = z.object({
   name: z.string().min(1),
   symbol: z.string().min(1),
+  type: satuanTypeSchema,
   description: z.string().optional(),
 });
 export type CreateMasterSatuanPayload = z.infer<typeof createMasterSatuanPayloadSchema>;
@@ -21,6 +29,8 @@ export type CreateMasterSatuanPayload = z.infer<typeof createMasterSatuanPayload
 export const updateMasterSatuanPayloadSchema = z.object({
   name: z.string().min(1).optional(),
   symbol: z.string().min(1).optional(),
+  // Backend menolak perubahan jenis kalau satuan sudah dipakai produk.
+  type: satuanTypeSchema.optional(),
   description: z.string().optional(),
 });
 export type UpdateMasterSatuanPayload = z.infer<typeof updateMasterSatuanPayloadSchema>;
