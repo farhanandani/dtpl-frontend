@@ -14,6 +14,8 @@ export const orderSchema = z.object({
   productId: z.string(),
   productName: z.string(),
   satuanSymbol: z.string(),
+  // Berat 1 satuan dalam gram, hanya untuk satuan turunan (null untuk satuan baku).
+  gramPerUnit: z.number().nullable().optional(),
   quantity: z.number(),
   // Harga dikunci saat pesanan dibuat.
   unitPrice: z.number(),

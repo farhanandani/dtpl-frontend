@@ -157,7 +157,10 @@ export function ProductPage() {
               name="gramPerUnit"
               label={`Berat 1 ${selectedSatuan.name} (gram)`}
               extra="Isi manual berapa gram untuk 1 satuan ini."
-              rules={[{ required: true, message: "Isi berat per satuan dalam gram (lebih dari 0)" }]}
+              rules={[
+                { required: true, message: "Isi berat per satuan dalam gram (lebih dari 0)" },
+                { type: "number", min: 0.01, message: "Berat per satuan harus lebih dari 0 gram" },
+              ]}
             >
               <InputNumber className="w-full" min={0.01} placeholder="250" />
             </Form.Item>

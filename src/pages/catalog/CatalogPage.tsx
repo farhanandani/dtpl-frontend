@@ -7,7 +7,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ProductThumb } from "../../components/ProductThumb";
-import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
+import { formatConversion, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 
 const todayISO = () => {
   const now = new Date();
@@ -247,6 +247,12 @@ export function CatalogPage() {
                   <Form.Item name="note" label="Catatan (Opsional)">
                     <Input placeholder="mis. antar sebelum jam 8" />
                   </Form.Item>
+                  {selectedProduct.gramPerUnit && quantity > 0 && (
+                    <div className="mb-2 flex justify-between px-3 text-sm text-gray-500">
+                      <span>Perkiraan berat</span>
+                      <span>{formatEstimatedWeight(quantity, selectedProduct.gramPerUnit)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 font-semibold">
                     <span>Total</span>
                     <span>{formatRupiah(quantity * selectedProduct.price)}</span>

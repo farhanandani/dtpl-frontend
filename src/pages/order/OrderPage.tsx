@@ -7,7 +7,7 @@ import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL } from "../../lib/labels";
-import { formatDate, formatNumber, formatRupiah } from "../../lib/format";
+import { formatConversion, formatDate, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
 
@@ -83,7 +83,18 @@ export function OrderPage() {
     { title: "No. Pesanan", dataIndex: "orderNumber", render: (orderNumber: string) => <b>{orderNumber}</b> },
     asTengkulak ? { title: "Dapur", dataIndex: "kitchenName" } : { title: "Tengkulak", dataIndex: "tengkulakName" },
     { title: "Produk", dataIndex: "productName" },
-    { title: "Jumlah", align: "right", render: (_, order) => `${formatNumber(order.quantity)} ${order.satuanSymbol}` },
+    {
+      title: "Jumlah",
+      align: "right",
+      render: (_, order) => (
+        <>
+          <div>
+            {formatNumber(order.quantity)} {order.satuanSymbol}
+          </div>
+          {order.gramPerUnit && <div className="text-xs text-gray-500">{formatEstimatedWeight(order.quantity, order.gramPerUnit)}</div>}
+        </>
+      ),
+    },
     { title: "Total", dataIndex: "totalPrice", align: "right", render: (totalPrice: number) => formatRupiah(totalPrice) },
     { title: "Tgl. Kirim", dataIndex: "deliveryDate", render: (deliveryDate: string) => formatDate(deliveryDate) },
     { title: "Status", dataIndex: "status", render: (status: Order["status"]) => <StatusTag status={status} /> },
@@ -129,6 +140,11 @@ export function OrderPage() {
             <Descriptions.Item label="Jumlah">
               {formatNumber(detailOrder.quantity)} {detailOrder.satuanSymbol}
             </Descriptions.Item>
+            {detailOrder.gramPerUnit && (
+              <Descriptions.Item label="Perkiraan berat">
+                {formatEstimatedWeight(detailOrder.quantity, detailOrder.gramPerUnit)} ({formatConversion(detailOrder.gramPerUnit, detailOrder.satuanSymbol)})
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label="Harga satuan">{formatRupiah(detailOrder.unitPrice)}</Descriptions.Item>
             <Descriptions.Item label="Total">{formatRupiah(detailOrder.totalPrice)}</Descriptions.Item>
             <Descriptions.Item label="Tgl. kirim">{formatDate(detailOrder.deliveryDate)}</Descriptions.Item>
