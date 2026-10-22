@@ -1,7 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { productService } from "../service/product";
 import { fileService } from "../service/file";
-import type { CatalogListParams, CreateProductPayload, ProductListParams } from "../service/product/model";
+import type {
+  AddStockPayload,
+  CatalogListParams,
+  CreateProductPayload,
+  ProductListParams,
+  StockHistoryParams,
+} from "../service/product/model";
 import { useApiMutation, useApiQuery } from "./useHook";
 
 const myProductsKey = (params: ProductListParams) => ["products", "mine", params] as const;
@@ -43,7 +49,26 @@ export function useSetProductVisibility() {
 
 export function useAddStock() {
   const queryClient = useQueryClient();
-  return useApiMutation(({ id, quantity }: { id: string; quantity: number }) => productService.addStock(id, { quantity }), {
+  return useApiMutation(({ id, ...payload }: { id: string } & AddStockPayload) => productService.addStock(id, payload), {
+    // Riwayat stok ikut di-refresh karena ada baris baru.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
+export function useSetLowStockThreshold() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    ({ id, lowStockThreshold }: { id: string; lowStockThreshold: number | null }) =>
+      productService.setLowStockThreshold(id, { lowStockThreshold }),
+    {
+      successMessage: "Batas stok minimum disimpan",
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
+    },
+  );
+}
+
+export function useStockHistory(productId: string | undefined, params: StockHistoryParams = {}) {
+  return useApiQuery(["products", "stock-history", productId, params], () => productService.getStockHistory(productId!, params), {
+    enabled: Boolean(productId),
   });
 }

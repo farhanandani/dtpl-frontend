@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Form, type UploadFile } from "antd";
-import { useAddStock, useCreateProduct, useMyProducts, useSetProductVisibility } from "../../react-query/useProduct";
+import { useCreateProduct, useMyProducts, useSetProductVisibility } from "../../react-query/useProduct";
 import { useMasterKategoriList } from "../../react-query/useMasterKategori";
 import { useMasterSatuanList } from "../../react-query/useMasterSatuan";
 import { useMessage } from "../../hooks/useMessage";
-import { formatNumber } from "../../lib/format";
 import type { Product } from "../../service/product/model";
 
 export interface ProductFormValues {
@@ -14,12 +13,9 @@ export interface ProductFormValues {
   gramPerUnit?: number;
   price: number;
   stock: number;
+  lowStockThreshold?: number;
   description?: string;
   isVisible: boolean;
-}
-
-export interface StockFormValues {
-  quantity: number;
 }
 
 export function useForm() {
@@ -31,14 +27,12 @@ export function useForm() {
   const satuanQuery = useMasterSatuanList({ page: 1, limit: 100 });
   const createProduct = useCreateProduct();
   const setVisibility = useSetProductVisibility();
-  const addStock = useAddStock();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [photos, setPhotos] = useState<UploadFile[]>([]);
   const [form] = Form.useForm<ProductFormValues>();
 
   const [stockProduct, setStockProduct] = useState<Product | null>(null);
-  const [stockForm] = Form.useForm<StockFormValues>();
 
   const satuanList = satuanQuery.data?.items ?? [];
   const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
@@ -77,20 +71,6 @@ export function useForm() {
     );
   };
 
-  const openStockModal = (product: Product) => {
-    stockForm.resetFields();
-    setStockProduct(product);
-  };
-
-  const closeStockModal = () => setStockProduct(null);
-
-  const handleStockSubmit = async ({ quantity }: StockFormValues) => {
-    if (!stockProduct) return;
-    const updated = await addStock.mutateAsync({ id: stockProduct.id, quantity });
-    message.success(`Stok ${updated.name} sekarang ${formatNumber(updated.stock)} ${updated.masterSatuanSymbol}`);
-    closeStockModal();
-  };
-
   return {
     page,
     setPage,
@@ -109,10 +89,7 @@ export function useForm() {
     handleVisibilityChange,
     isTogglingId: setVisibility.isPending ? setVisibility.variables?.id : undefined,
     stockProduct,
-    stockForm,
-    openStockModal,
-    closeStockModal,
-    handleStockSubmit,
-    isAddingStock: addStock.isPending,
+    openStockModal: setStockProduct,
+    closeStockModal: () => setStockProduct(null),
   };
 }

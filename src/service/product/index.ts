@@ -3,21 +3,28 @@ import type { ApiSuccess } from "../../lib/api-envelope";
 import {
   addStockPayloadSchema,
   createProductPayloadSchema,
+  lowStockThresholdPayloadSchema,
+  paginatedMyProductsSchema,
   paginatedProductsSchema,
+  paginatedStockMovementsSchema,
   productSchema,
   type AddStockPayload,
   type CatalogListParams,
   type CreateProductPayload,
+  type LowStockThresholdPayload,
+  type PaginatedMyProducts,
   type PaginatedProducts,
+  type PaginatedStockMovements,
   type Product,
   type ProductListParams,
+  type StockHistoryParams,
 } from "./model";
 
 export const productService = {
   // Produk milik tengkulak yang sedang login.
-  async getMine(params: ProductListParams = {}): Promise<PaginatedProducts> {
-    const response = await api.get<ApiSuccess<PaginatedProducts>>("/products/mine", { params });
-    return paginatedProductsSchema.parse(response.data.data);
+  async getMine(params: ProductListParams = {}): Promise<PaginatedMyProducts> {
+    const response = await api.get<ApiSuccess<PaginatedMyProducts>>("/products/mine", { params });
+    return paginatedMyProductsSchema.parse(response.data.data);
   },
 
   async getCatalog(params: CatalogListParams = {}): Promise<PaginatedProducts> {
@@ -36,9 +43,22 @@ export const productService = {
     return productSchema.parse(response.data.data);
   },
 
+  // Stok masuk dari hasil panen, tercatat di riwayat stok.
   async addStock(id: string, payload: AddStockPayload): Promise<Product> {
     const validPayload = addStockPayloadSchema.parse(payload);
     const response = await api.post<ApiSuccess<Product>>(`/products/${id}/stock`, validPayload);
     return productSchema.parse(response.data.data);
+  },
+
+  async setLowStockThreshold(id: string, payload: LowStockThresholdPayload): Promise<Product> {
+    const validPayload = lowStockThresholdPayloadSchema.parse(payload);
+    const response = await api.patch<ApiSuccess<Product>>(`/products/${id}/low-stock-threshold`, validPayload);
+    return productSchema.parse(response.data.data);
+  },
+
+  // Riwayat perubahan stok satu produk, terbaru dulu.
+  async getStockHistory(id: string, params: StockHistoryParams = {}): Promise<PaginatedStockMovements> {
+    const response = await api.get<ApiSuccess<PaginatedStockMovements>>(`/products/${id}/stock-history`, { params });
+    return paginatedStockMovementsSchema.parse(response.data.data);
   },
 };

@@ -16,6 +16,7 @@ import {
   FileTextOutlined,
   TruckOutlined,
   InboxOutlined,
+  StockOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -131,6 +132,11 @@ const tengkulakItems: MenuItems = [
     key: "/produk",
     icon: <InboxOutlined />,
     label: <NavLink to="/produk">Produk Saya</NavLink>,
+  },
+  {
+    key: "/stok",
+    icon: <StockOutlined />,
+    label: <NavLink to="/stok">Stok Produk</NavLink>,
   },
   {
     key: "/pesanan",
