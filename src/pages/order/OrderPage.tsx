@@ -1,21 +1,35 @@
 import { CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
-import { Button, Descriptions, Form, Input, Modal, Popconfirm, Table, Tag } from "antd";
+import { Badge, Button, Descriptions, Form, Input, Modal, Popconfirm, Segmented, Table, Tabs, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
-import type { Order } from "../../service/order/model";
+import { ORDER_VIEW_STATUSES, type Order, type OrderStatus, type OrderView } from "../../service/order/model";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL } from "../../lib/labels";
-import { formatDate, formatNumber, formatRupiah } from "../../lib/format";
+import { formatConversion, formatDate, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
+
+const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+const SummaryCard = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+  <div className="rounded-xl border border-gray-200 px-4 py-3">
+    <div className="text-xs text-gray-500">{label}</div>
+    <div className={`mt-0.5 text-lg font-bold ${tone ?? ""}`}>{value}</div>
+  </div>
+);
 
 // Dapur (Akuntan/Kepala): "Pesanan Saya". Tengkulak: "Pesanan Masuk".
 export function OrderPage() {
   const {
     page,
     setPage,
+    view,
+    changeView,
+    status,
+    changeStatus,
     ordersQuery,
     detailOrder,
     setDetailOrder,
@@ -33,6 +47,12 @@ export function OrderPage() {
   const { isAkuntan, isKepala, isTengkulak, isDapurRole } = useRole();
   // Kalau user kebetulan punya role dapur dan tengkulak sekaligus, tampilkan sudut pandang dapur.
   const asTengkulak = isTengkulak && !isDapurRole;
+
+  const counts = ordersQuery.data?.summary.counts;
+  const completedValue = ordersQuery.data?.summary.completedValue ?? 0;
+  // Jumlah pesanan yang menunggu tindakan pengguna ini, ditampilkan sebagai badge di tab.
+  const needsAction = asTengkulak ? (counts?.menunggu ?? 0) : isAkuntan ? (counts?.dikirim ?? 0) : 0;
+  const viewTotal = (target: OrderView) => ORDER_VIEW_STATUSES[target].reduce((sum, s) => sum + (counts?.[s] ?? 0), 0);
 
   const subtitle = asTengkulak
     ? "Terima atau tolak pesanan, lalu perbarui status menjadi diproses dan dikirim. Dapur yang menandai selesai."
@@ -83,10 +103,31 @@ export function OrderPage() {
     { title: "No. Pesanan", dataIndex: "orderNumber", render: (orderNumber: string) => <b>{orderNumber}</b> },
     asTengkulak ? { title: "Dapur", dataIndex: "kitchenName" } : { title: "Tengkulak", dataIndex: "tengkulakName" },
     { title: "Produk", dataIndex: "productName" },
-    { title: "Jumlah", align: "right", render: (_, order) => `${formatNumber(order.quantity)} ${order.satuanSymbol}` },
+    {
+      title: "Jumlah",
+      align: "right",
+      render: (_, order) => (
+        <>
+          <div>
+            {formatNumber(order.quantity)} {order.satuanSymbol}
+          </div>
+          {order.gramPerUnit && <div className="text-xs text-gray-500">{formatEstimatedWeight(order.quantity, order.gramPerUnit)}</div>}
+        </>
+      ),
+    },
     { title: "Total", dataIndex: "totalPrice", align: "right", render: (totalPrice: number) => formatRupiah(totalPrice) },
     { title: "Tgl. Kirim", dataIndex: "deliveryDate", render: (deliveryDate: string) => formatDate(deliveryDate) },
     { title: "Status", dataIndex: "status", render: (status: Order["status"]) => <StatusTag status={status} /> },
+    ...(view === "riwayat"
+      ? [
+          {
+            // Status selesai/ditolak adalah perubahan terakhir pesanan.
+            title: "Selesai/Ditolak",
+            dataIndex: "updatedAt",
+            render: (updatedAt: string) => <span className="whitespace-nowrap">{formatDateTime(updatedAt)}</span>,
+          },
+        ]
+      : []),
     { title: "Aksi", fixed: "right", render: (_, order) => renderActions(order) },
   ];
 
@@ -94,11 +135,47 @@ export function OrderPage() {
     <div>
       <PageHeader title={asTengkulak ? "Pesanan Masuk" : "Pesanan Saya"} subtitle={subtitle} actions={isKepala && <ReadOnlyBadge />} />
 
+      <Tabs
+        activeKey={view}
+        onChange={(key) => changeView(key as OrderView)}
+        items={[
+          {
+            key: "aktif",
+            label: (
+              <span className="inline-flex items-center gap-2">
+                {asTengkulak ? "Pesanan Masuk" : "Pesanan Aktif"}
+                <Badge count={needsAction} size="small" />
+              </span>
+            ),
+          },
+          { key: "riwayat", label: asTengkulak ? "Riwayat Penjualan" : "Riwayat Pesanan" },
+        ]}
+      />
+
+      {view === "riwayat" && (
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <SummaryCard label={asTengkulak ? "Total penjualan" : "Total pembelian"} value={formatRupiah(completedValue)} tone="text-green-700" />
+          <SummaryCard label="Pesanan selesai" value={formatNumber(counts?.selesai ?? 0)} />
+          <SummaryCard label="Pesanan ditolak" value={formatNumber(counts?.ditolak ?? 0)} tone="text-red-600" />
+        </div>
+      )}
+
+      <Segmented<OrderStatus | "semua">
+        className="mb-3 max-w-full overflow-x-auto"
+        value={status ?? "semua"}
+        onChange={(value) => changeStatus(value === "semua" ? undefined : value)}
+        options={[
+          { value: "semua", label: `Semua (${formatNumber(viewTotal(view))})` },
+          ...ORDER_VIEW_STATUSES[view].map((s) => ({ value: s, label: `${ORDER_STATUS_LABEL[s]} (${formatNumber(counts?.[s] ?? 0)})` })),
+        ]}
+      />
+
       <Table
         rowKey="id"
         columns={columns}
         dataSource={ordersQuery.data?.items}
-        loading={ordersQuery.isLoading}
+        loading={ordersQuery.isFetching}
+        locale={{ emptyText: view === "aktif" ? "Tidak ada pesanan yang sedang berjalan" : "Belum ada pesanan yang selesai atau ditolak" }}
         scroll={{ x: "max-content" }}
         pagination={{
           current: page,
@@ -129,10 +206,16 @@ export function OrderPage() {
             <Descriptions.Item label="Jumlah">
               {formatNumber(detailOrder.quantity)} {detailOrder.satuanSymbol}
             </Descriptions.Item>
+            {detailOrder.gramPerUnit && (
+              <Descriptions.Item label="Perkiraan berat">
+                {formatEstimatedWeight(detailOrder.quantity, detailOrder.gramPerUnit)} ({formatConversion(detailOrder.gramPerUnit, detailOrder.satuanSymbol)})
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label="Harga satuan">{formatRupiah(detailOrder.unitPrice)}</Descriptions.Item>
             <Descriptions.Item label="Total">{formatRupiah(detailOrder.totalPrice)}</Descriptions.Item>
             <Descriptions.Item label="Tgl. kirim">{formatDate(detailOrder.deliveryDate)}</Descriptions.Item>
             <Descriptions.Item label="Catatan">{detailOrder.note || "-"}</Descriptions.Item>
+            <Descriptions.Item label="Dipesan">{formatDateTime(detailOrder.createdAt)}</Descriptions.Item>
             {detailOrder.status === "ditolak" && (
               <Descriptions.Item label="Alasan ditolak">
                 <span className="text-red-600">{detailOrder.rejectionReason || "-"}</span>

@@ -25,6 +25,10 @@ export const productSchema = z.object({
   price: z.number(),
   // Satu stok per produk.
   stock: z.number(),
+  // Batas stok minimum yang diatur tengkulak; null = tanpa peringatan.
+  lowStockThreshold: z.number().nullable().optional(),
+  // true kalau stok di bawah batas minimum.
+  isLowStock: z.boolean().default(false),
   // Tampil di katalog dapur atau disembunyikan.
   isVisible: z.boolean(),
   photos: z.array(productPhotoSchema).default([]),
@@ -48,6 +52,7 @@ export const createProductPayloadSchema = z.object({
   price: z.number().positive(),
   stock: z.number().int().min(0),
   description: z.string().optional(),
+  lowStockThreshold: z.number().int().min(0).optional(),
   isVisible: z.boolean(),
   // Id dari POST /files (upload dulu satu per satu), maks. 3 foto.
   photoFileIds: z.array(z.string()).max(MAX_PRODUCT_PHOTOS),
@@ -56,8 +61,33 @@ export type CreateProductPayload = z.infer<typeof createProductPayloadSchema>;
 
 export const addStockPayloadSchema = z.object({
   quantity: z.number().int().positive(),
+  // Mis. "Panen kebun blok A". Tercatat di riwayat stok.
+  note: z.string().max(255).optional(),
 });
 export type AddStockPayload = z.infer<typeof addStockPayloadSchema>;
+
+export const lowStockThresholdPayloadSchema = z.object({
+  // null = matikan peringatan stok menipis.
+  lowStockThreshold: z.number().int().min(0).nullable(),
+});
+export type LowStockThresholdPayload = z.infer<typeof lowStockThresholdPayloadSchema>;
+
+export const stockMovementTypeSchema = z.enum(["stok_awal", "panen", "pesanan", "pesanan_ditolak"]);
+export type StockMovementType = z.infer<typeof stockMovementTypeSchema>;
+
+export const stockMovementSchema = z.object({
+  id: z.string(),
+  type: stockMovementTypeSchema,
+  // Positif = stok bertambah, negatif = berkurang.
+  quantity: z.number(),
+  stockAfter: z.number(),
+  note: z.string().nullable(),
+  orderId: z.string().nullable(),
+  orderNumber: z.string().nullable(),
+  kitchenName: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type StockMovement = z.infer<typeof stockMovementSchema>;
 
 export const paginationMetaSchema = z.object({
   total: z.number(),
@@ -72,7 +102,26 @@ export const paginatedProductsSchema = z.object({
 });
 export type PaginatedProducts = z.infer<typeof paginatedProductsSchema>;
 
+// GET /products/mine juga mengirim ringkasan dari semua produk (bukan cuma halaman ini).
+export const paginatedMyProductsSchema = paginatedProductsSchema.extend({
+  summary: z.object({ lowStockCount: z.number(), outOfStockCount: z.number() }).default({ lowStockCount: 0, outOfStockCount: 0 }),
+});
+export type PaginatedMyProducts = z.infer<typeof paginatedMyProductsSchema>;
+
+export const paginatedStockMovementsSchema = z.object({
+  items: z.array(stockMovementSchema),
+  meta: paginationMetaSchema,
+});
+export type PaginatedStockMovements = z.infer<typeof paginatedStockMovementsSchema>;
+
 export interface ProductListParams {
+  page?: number;
+  limit?: number;
+  // true: hanya produk yang stoknya di bawah batas minimum.
+  lowStock?: boolean;
+}
+
+export interface StockHistoryParams {
   page?: number;
   limit?: number;
 }

@@ -1,5 +1,5 @@
 import { PlusOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Descriptions, Form, Input, InputNumber, Modal, Select, Switch, Table, Tag, Tooltip, Upload } from "antd";
+import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch, Table, Tooltip, Upload } from "antd";
 import type { TableColumnsType, UploadProps } from "antd";
 import { useForm } from "./useForm";
 import { MAX_PRODUCT_PHOTO_BYTES, MAX_PRODUCT_PHOTOS, type Product } from "../../service/product/model";
@@ -7,6 +7,8 @@ import { useMessage } from "../../hooks/useMessage";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
 import { ProductThumb } from "../../components/ProductThumb";
+import { AddStockModal } from "../../components/stock/AddStockModal";
+import { StockStatusTag } from "../../components/stock/StockStatusTag";
 import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
 
 export function ProductPage() {
@@ -28,16 +30,12 @@ export function ProductPage() {
     handleVisibilityChange,
     isTogglingId,
     stockProduct,
-    stockForm,
     openStockModal,
     closeStockModal,
-    handleStockSubmit,
-    isAddingStock,
   } = useForm();
   const message = useMessage();
   const isMobile = useIsMobile();
   const selectedSatuan = findSatuan(Form.useWatch("masterSatuanId", form));
-  const addedQuantity = Form.useWatch("quantity", stockForm) ?? 0;
 
   // File disimpan dulu di state, baru di-upload waktu Simpan.
   const beforeUpload: UploadProps["beforeUpload"] = (file) => {
@@ -79,14 +77,12 @@ export function ProductPage() {
     {
       title: "Stok",
       align: "right",
-      render: (_, product) =>
-        product.stock === 0 ? (
-          <span className="font-semibold text-red-600">
-            0 {product.masterSatuanSymbol} <Tag color="red">Habis</Tag>
-          </span>
-        ) : (
-          `${formatNumber(product.stock)} ${product.masterSatuanSymbol}`
-        ),
+      render: (_, product) => (
+        <span className={product.stock === 0 || product.isLowStock ? "font-semibold text-red-600" : undefined}>
+          {formatNumber(product.stock)} {product.masterSatuanSymbol}{" "}
+          {(product.stock === 0 || product.isLowStock) && <StockStatusTag product={product} />}
+        </span>
+      ),
     },
     {
       title: "Tampil di katalog",
@@ -157,7 +153,10 @@ export function ProductPage() {
               name="gramPerUnit"
               label={`Berat 1 ${selectedSatuan.name} (gram)`}
               extra="Isi manual berapa gram untuk 1 satuan ini."
-              rules={[{ required: true, message: "Isi berat per satuan dalam gram (lebih dari 0)" }]}
+              rules={[
+                { required: true, message: "Isi berat per satuan dalam gram (lebih dari 0)" },
+                { type: "number", min: 0.01, message: "Berat per satuan harus lebih dari 0 gram" },
+              ]}
             >
               <InputNumber className="w-full" min={0.01} placeholder="250" />
             </Form.Item>
@@ -171,6 +170,15 @@ export function ProductPage() {
               <InputNumber className="w-full" min={0} precision={0} placeholder="0" />
             </Form.Item>
           </div>
+
+          <Form.Item
+            name="lowStockThreshold"
+            label="Batas stok minimum (Opsional)"
+            extra="Peringatan muncul di halaman Stok Produk kalau stok di bawah angka ini."
+            rules={[{ type: "number", min: 0, message: "Batas minimum tidak boleh negatif" }]}
+          >
+            <InputNumber className="w-full" min={0} precision={0} placeholder="mis. 20" />
+          </Form.Item>
 
           <Form.Item name="description" label="Deskripsi (Opsional)">
             <Input.TextArea rows={3} />
@@ -201,38 +209,7 @@ export function ProductPage() {
         </Form>
       </Modal>
 
-      <Modal
-        title={`Tambah Stok · ${stockProduct?.name ?? ""}`}
-        open={Boolean(stockProduct)}
-        onCancel={closeStockModal}
-        onOk={() => stockForm.submit()}
-        okText="Tambah stok"
-        confirmLoading={isAddingStock}
-      >
-        {stockProduct && (
-          <Form form={stockForm} layout="vertical" onFinish={handleStockSubmit}>
-            <Descriptions column={1} size="small" className="mb-3">
-              <Descriptions.Item label="Stok saat ini">
-                {formatNumber(stockProduct.stock)} {stockProduct.masterSatuanSymbol}
-              </Descriptions.Item>
-            </Descriptions>
-            <Form.Item
-              name="quantity"
-              label={`Jumlah stok masuk (${stockProduct.masterSatuanSymbol})`}
-              extra="Mis. dari hasil panen baru"
-              rules={[{ required: true, message: "Jumlah harus lebih dari 0" }]}
-            >
-              <InputNumber className="w-full" min={1} precision={0} />
-            </Form.Item>
-            <div className="flex justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 font-semibold">
-              <span>Stok setelah ditambah</span>
-              <span>
-                {formatNumber(stockProduct.stock + addedQuantity)} {stockProduct.masterSatuanSymbol}
-              </span>
-            </div>
-          </Form>
-        )}
-      </Modal>
+      <AddStockModal product={stockProduct} onClose={closeStockModal} />
     </div>
   );
 }

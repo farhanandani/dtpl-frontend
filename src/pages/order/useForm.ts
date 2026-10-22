@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "antd";
 import { useAcceptOrder, useCompleteOrder, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
-import type { Order } from "../../service/order/model";
+import type { Order, OrderStatus, OrderView } from "../../service/order/model";
 
 export interface RejectFormValues {
   reason: string;
@@ -9,7 +9,10 @@ export interface RejectFormValues {
 
 export function useForm() {
   const [page, setPage] = useState(1);
-  const ordersQuery = useOrders({ page, limit: 10 });
+  const [view, setView] = useState<OrderView>("aktif");
+  // undefined = semua status di tab ini.
+  const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
+  const ordersQuery = useOrders({ page, limit: 10, view, status });
   const acceptOrder = useAcceptOrder();
   const rejectOrder = useRejectOrder();
   const shipOrder = useShipOrder();
@@ -18,6 +21,17 @@ export function useForm() {
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [rejectingOrder, setRejectingOrder] = useState<Order | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
+
+  const changeView = (value: OrderView) => {
+    setView(value);
+    setStatus(undefined);
+    setPage(1);
+  };
+
+  const changeStatus = (value: OrderStatus | undefined) => {
+    setStatus(value);
+    setPage(1);
+  };
 
   const openRejectModal = (order: Order) => {
     rejectForm.resetFields();
@@ -38,6 +52,10 @@ export function useForm() {
   return {
     page,
     setPage,
+    view,
+    changeView,
+    status,
+    changeStatus,
     ordersQuery,
     detailOrder,
     setDetailOrder,

@@ -13,6 +13,8 @@ export const masterSatuanSchema = z.object({
   type: satuanTypeSchema.default("baku"),
   // Backend kadang kirim undefined (bukan null) kalau deskripsi gak diisi, jadi toleransikan dua-duanya.
   description: z.string().nullable().optional(),
+  // Jumlah produk yang memakai satuan ini. > 0 berarti jenis satuan sudah tidak bisa diubah.
+  productCount: z.number().default(0),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

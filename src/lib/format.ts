@@ -9,3 +9,10 @@ export const formatDate = (value?: string | null) =>
 // Konversi satuan turunan ke gram, mis. "1 ikat = 250 g".
 export const formatConversion = (gramPerUnit: number | null | undefined, satuanSymbol: string) =>
   gramPerUnit ? `1 ${satuanSymbol} = ${formatNumber(gramPerUnit)} g` : "";
+
+// Perkiraan berat total produk satuan turunan, mis. 30 ikat x 250 g -> "± 7,5 kg". Kosong untuk satuan baku.
+export const formatEstimatedWeight = (quantity: number, gramPerUnit: number | null | undefined) => {
+  if (!gramPerUnit || !quantity) return "";
+  const grams = quantity * gramPerUnit;
+  return grams >= 1000 ? `± ${formatNumber(Math.round(grams / 10) / 100)} kg` : `± ${formatNumber(grams)} g`;
+};

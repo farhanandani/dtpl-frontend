@@ -19,6 +19,7 @@ import { MasterKategoriPage } from "../pages/master-kategori/MasterKategoriPage"
 import { MasterSubKategoriPage } from "../pages/master-sub-kategori/MasterSubKategoriPage";
 import { TengkulakPage } from "../pages/tengkulak/TengkulakPage";
 import { ProductPage } from "../pages/product/ProductPage";
+import { StockPage } from "../pages/stock/StockPage";
 import { CatalogPage } from "../pages/catalog/CatalogPage";
 import { OrderPage } from "../pages/order/OrderPage";
 // import ProfilePage from "../pages/settings/profile";
@@ -96,7 +97,10 @@ export const router = createBrowserRouter([
                   },
                   {
                     element: <RoleRoute allow={["tengkulak"]} />,
-                    children: [{ path: "produk", element: <ProductPage /> }],
+                    children: [
+                      { path: "produk", element: <ProductPage /> },
+                      { path: "stok", element: <StockPage /> },
+                    ],
                   },
                   {
                     // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak). Superadmin tidak punya akses pesanan.
