@@ -8,6 +8,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
 import { ProductThumb } from "../../components/ProductThumb";
 import { AddStockModal } from "../../components/stock/AddStockModal";
+import { CatalogStockModal } from "../../components/stock/CatalogStockModal";
 import { StockStatusTag } from "../../components/stock/StockStatusTag";
 import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
 
@@ -32,6 +33,9 @@ export function ProductPage() {
     stockProduct,
     openStockModal,
     closeStockModal,
+    catalogProduct,
+    openCatalogModal,
+    closeCatalogModal,
   } = useForm();
   const message = useMessage();
   const isMobile = useIsMobile();
@@ -87,13 +91,20 @@ export function ProductPage() {
     {
       title: "Tampil di katalog",
       render: (_, product) => (
-        <Tooltip title="Tampilkan di katalog dapur">
-          <Switch
-            checked={product.isVisible}
-            loading={isTogglingId === product.id}
-            onChange={(checked) => handleVisibilityChange(product, checked)}
-          />
-        </Tooltip>
+        <div className="flex items-center gap-2">
+          <Tooltip title="Tampilkan di katalog dapur">
+            <Switch
+              checked={product.isVisible}
+              loading={isTogglingId === product.id}
+              onChange={(checked) => handleVisibilityChange(product, checked)}
+            />
+          </Tooltip>
+          <Tooltip title="Atur jumlah yang ditawarkan di katalog">
+            <Button size="small" type="link" className="px-1" onClick={() => openCatalogModal(product)}>
+              {product.catalogStock == null ? "Seluruh stok" : `${formatNumber(product.catalogStock)} ${product.masterSatuanSymbol}`}
+            </Button>
+          </Tooltip>
+        </div>
       ),
     },
     {
@@ -114,7 +125,7 @@ export function ProductPage() {
     <div>
       <PageHeader
         title="Produk Saya"
-        subtitle="Satu stok per produk. Produk yang diaktifkan akan muncul di katalog dapur."
+        subtitle="Produk yang diaktifkan muncul di katalog dapur. Klik jumlah di kolom Tampil di katalog untuk mengatur berapa yang ditawarkan."
         actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
       />
 
@@ -210,6 +221,7 @@ export function ProductPage() {
       </Modal>
 
       <AddStockModal product={stockProduct} onClose={closeStockModal} />
+      <CatalogStockModal product={catalogProduct} onClose={closeCatalogModal} />
     </div>
   );
 }

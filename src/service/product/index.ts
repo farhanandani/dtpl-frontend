@@ -2,6 +2,7 @@ import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
 import {
   addStockPayloadSchema,
+  catalogStockPayloadSchema,
   createProductPayloadSchema,
   lowStockThresholdPayloadSchema,
   paginatedMyProductsSchema,
@@ -10,6 +11,7 @@ import {
   productSchema,
   type AddStockPayload,
   type CatalogListParams,
+  type CatalogStockPayload,
   type CreateProductPayload,
   type LowStockThresholdPayload,
   type PaginatedMyProducts,
@@ -30,6 +32,12 @@ export const productService = {
   async getCatalog(params: CatalogListParams = {}): Promise<PaginatedProducts> {
     const response = await api.get<ApiSuccess<PaginatedProducts>>("/catalog", { params });
     return paginatedProductsSchema.parse(response.data.data);
+  },
+
+  // Detail produk untuk dapur, hanya produk yang tampil di katalog.
+  async getCatalogProduct(id: string): Promise<Product> {
+    const response = await api.get<ApiSuccess<Product>>(`/catalog/${id}`);
+    return productSchema.parse(response.data.data);
   },
 
   async create(payload: CreateProductPayload): Promise<Product> {
@@ -53,6 +61,12 @@ export const productService = {
   async setLowStockThreshold(id: string, payload: LowStockThresholdPayload): Promise<Product> {
     const validPayload = lowStockThresholdPayloadSchema.parse(payload);
     const response = await api.patch<ApiSuccess<Product>>(`/products/${id}/low-stock-threshold`, validPayload);
+    return productSchema.parse(response.data.data);
+  },
+
+  async setCatalogStock(id: string, payload: CatalogStockPayload): Promise<Product> {
+    const validPayload = catalogStockPayloadSchema.parse(payload);
+    const response = await api.patch<ApiSuccess<Product>>(`/products/${id}/catalog-stock`, validPayload);
     return productSchema.parse(response.data.data);
   },
 

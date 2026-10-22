@@ -33,6 +33,7 @@ export function useForm() {
   const [form] = Form.useForm<ProductFormValues>();
 
   const [stockProduct, setStockProduct] = useState<Product | null>(null);
+  const [catalogProduct, setCatalogProduct] = useState<Product | null>(null);
 
   const satuanList = satuanQuery.data?.items ?? [];
   const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
@@ -91,5 +92,8 @@ export function useForm() {
     stockProduct,
     openStockModal: setStockProduct,
     closeStockModal: () => setStockProduct(null),
+    catalogProduct,
+    openCatalogModal: setCatalogProduct,
+    closeCatalogModal: () => setCatalogProduct(null),
   };
 }

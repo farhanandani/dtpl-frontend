@@ -67,6 +67,8 @@ export function CatalogPage() {
     kategoriId,
     handleKategoriChange,
     onlyMyKitchen,
+    inStock,
+    handleInStockChange,
     handleOnlyMyKitchenChange,
     catalogQuery,
     kategoriOptions,
@@ -109,6 +111,9 @@ export function CatalogPage() {
         <Select className="w-48" allowClear placeholder="Semua kategori" options={kategoriOptions} value={kategoriId} onChange={handleKategoriChange} />
         <Checkbox checked={onlyMyKitchen} onChange={(event) => handleOnlyMyKitchenChange(event.target.checked)}>
           Hanya tengkulak di dapur saya
+        </Checkbox>
+        <Checkbox checked={inStock} onChange={(event) => handleInStockChange(event.target.checked)}>
+          Hanya yang ada stok
         </Checkbox>
       </div>
 

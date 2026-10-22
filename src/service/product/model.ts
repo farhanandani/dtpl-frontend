@@ -23,8 +23,12 @@ export const productSchema = z.object({
   // Wajib diisi kalau satuannya turunan: berapa gram untuk 1 satuan.
   gramPerUnit: z.number().nullable().optional(),
   price: z.number(),
-  // Satu stok per produk.
+  // Tengkulak: stok gudang. Dapur (katalog): jumlah yang bisa dipesan.
   stock: z.number(),
+  // Jumlah yang ditawarkan di katalog; null = seluruh stok. Hanya dikirim ke tengkulak pemilik.
+  catalogStock: z.number().nullable().optional(),
+  // Yang bisa dipesan dapur (catalogStock ?? stock). Hanya dikirim ke tengkulak pemilik.
+  availableStock: z.number().optional(),
   // Batas stok minimum yang diatur tengkulak; null = tanpa peringatan.
   lowStockThreshold: z.number().nullable().optional(),
   // true kalau stok di bawah batas minimum.
@@ -71,6 +75,12 @@ export const lowStockThresholdPayloadSchema = z.object({
   lowStockThreshold: z.number().int().min(0).nullable(),
 });
 export type LowStockThresholdPayload = z.infer<typeof lowStockThresholdPayloadSchema>;
+
+export const catalogStockPayloadSchema = z.object({
+  // null = seluruh stok ditawarkan di katalog.
+  catalogStock: z.number().int().min(0).nullable(),
+});
+export type CatalogStockPayload = z.infer<typeof catalogStockPayloadSchema>;
 
 export const stockMovementTypeSchema = z.enum(["stok_awal", "panen", "pesanan", "pesanan_ditolak"]);
 export type StockMovementType = z.infer<typeof stockMovementTypeSchema>;
@@ -135,4 +145,6 @@ export interface CatalogListParams {
   masterKategoriId?: string;
   // true: cuma produk dari tengkulak yang terhubung ke dapur pemanggil.
   onlyMyKitchen?: boolean;
+  // true: hanya produk yang masih bisa dipesan.
+  inStock?: boolean;
 }

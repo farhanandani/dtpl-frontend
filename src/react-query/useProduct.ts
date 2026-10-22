@@ -21,6 +21,12 @@ export function useCatalog(params: CatalogListParams = {}) {
   return useApiQuery(catalogKey(params), () => productService.getCatalog(params));
 }
 
+export function useCatalogProduct(productId: string | undefined) {
+  return useApiQuery(["products", "catalog", "detail", productId], () => productService.getCatalogProduct(productId!), {
+    enabled: Boolean(productId),
+  });
+}
+
 export interface CreateProductInput extends Omit<CreateProductPayload, "photoFileIds"> {
   photos: File[];
 }
@@ -62,6 +68,17 @@ export function useSetLowStockThreshold() {
       productService.setLowStockThreshold(id, { lowStockThreshold }),
     {
       successMessage: "Batas stok minimum disimpan",
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
+    },
+  );
+}
+
+export function useSetCatalogStock() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    ({ id, catalogStock }: { id: string; catalogStock: number | null }) => productService.setCatalogStock(id, { catalogStock }),
+    {
+      successMessage: "Jumlah di katalog disimpan",
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
     },
   );

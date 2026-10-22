@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "antd";
 import { useNavigate } from "react-router-dom";
-import { useCatalog } from "../../react-query/useProduct";
+import { useCatalog, useCatalogProduct } from "../../react-query/useProduct";
 import { useCreateOrder } from "../../react-query/useOrder";
 import { useMasterKategoriList } from "../../react-query/useMasterKategori";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -24,6 +24,7 @@ export function useForm() {
   const [search, setSearch] = useState("");
   const [kategoriId, setKategoriId] = useState<string | undefined>(undefined);
   const [onlyMyKitchen, setOnlyMyKitchen] = useState(false);
+  const [inStock, setInStock] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
   const catalogQuery = useCatalog({
     page,
@@ -31,12 +32,16 @@ export function useForm() {
     search: debouncedSearch || undefined,
     masterKategoriId: kategoriId,
     onlyMyKitchen: onlyMyKitchen || undefined,
+    inStock: inStock || undefined,
   });
   // Dipakai buat isi dropdown filter, ambil sekalian banyak biar gak kepotong paginasi.
   const kategoriQuery = useMasterKategoriList({ page: 1, limit: 100 });
   const createOrder = useCreateOrder();
 
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [openedProduct, setOpenedProduct] = useState<Product | null>(null);
+  // Data terbaru (stok bisa berubah sejak daftar dimuat); sementara memuat, pakai data dari daftar.
+  const detailQuery = useCatalogProduct(openedProduct?.id);
+  const selectedProduct = openedProduct && (detailQuery.data?.id === openedProduct.id ? detailQuery.data : openedProduct);
   const [orderForm] = Form.useForm<OrderFormValues>();
 
   const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
@@ -56,12 +61,17 @@ export function useForm() {
     setPage(1);
   };
 
-  const openProduct = (product: Product) => {
-    orderForm.resetFields();
-    setSelectedProduct(product);
+  const handleInStockChange = (value: boolean) => {
+    setInStock(value);
+    setPage(1);
   };
 
-  const closeProduct = () => setSelectedProduct(null);
+  const openProduct = (product: Product) => {
+    orderForm.resetFields();
+    setOpenedProduct(product);
+  };
+
+  const closeProduct = () => setOpenedProduct(null);
 
   const handleOrderSubmit = async (values: OrderFormValues) => {
     if (!selectedProduct) return;
@@ -85,6 +95,8 @@ export function useForm() {
     handleKategoriChange,
     onlyMyKitchen,
     handleOnlyMyKitchenChange,
+    inStock,
+    handleInStockChange,
     catalogQuery,
     kategoriOptions,
     selectedProduct,
