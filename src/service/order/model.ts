@@ -1,6 +1,14 @@
 import { z } from "zod";
 
 export const orderStatusSchema = z.enum(["menunggu", "diproses", "dikirim", "selesai", "ditolak"]);
+export type OrderStatus = z.infer<typeof orderStatusSchema>;
+
+// aktif: masih berjalan. riwayat: sudah selesai atau ditolak.
+export type OrderView = "aktif" | "riwayat";
+export const ORDER_VIEW_STATUSES: Record<OrderView, OrderStatus[]> = {
+  aktif: ["menunggu", "diproses", "dikirim"],
+  riwayat: ["selesai", "ditolak"],
+};
 
 export const orderSchema = z.object({
   id: z.string(),
@@ -40,7 +48,7 @@ export const createOrderPayloadSchema = z.object({
 export type CreateOrderPayload = z.infer<typeof createOrderPayloadSchema>;
 
 export const rejectOrderPayloadSchema = z.object({
-  reason: z.string().min(1),
+  reason: z.string().trim().min(1).max(500),
 });
 export type RejectOrderPayload = z.infer<typeof rejectOrderPayloadSchema>;
 
@@ -51,9 +59,19 @@ export const paginationMetaSchema = z.object({
   totalPages: z.number(),
 });
 
+const emptyCounts: Record<OrderStatus, number> = { menunggu: 0, diproses: 0, dikirim: 0, selesai: 0, ditolak: 0 };
+
 export const paginatedOrdersSchema = z.object({
   items: z.array(orderSchema),
   meta: paginationMetaSchema,
+  // Dihitung dari semua pesanan pemanggil, tidak terpengaruh filter & paginasi.
+  summary: z
+    .object({
+      counts: z.record(orderStatusSchema, z.number()),
+      // Total nilai pesanan berstatus selesai (penjualan untuk tengkulak, pembelian untuk dapur).
+      completedValue: z.number(),
+    })
+    .default({ counts: emptyCounts, completedValue: 0 }),
 });
 export type PaginatedOrders = z.infer<typeof paginatedOrdersSchema>;
 
@@ -62,4 +80,6 @@ export type PaginatedOrders = z.infer<typeof paginatedOrdersSchema>;
 export interface OrderListParams {
   page?: number;
   limit?: number;
+  view?: OrderView;
+  status?: OrderStatus;
 }
