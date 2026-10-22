@@ -1,5 +1,5 @@
 import { CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
-import { Badge, Button, Descriptions, Form, Input, Modal, Popconfirm, Segmented, Table, Tabs, Tag } from "antd";
+import { Badge, Button, Descriptions, Divider, Form, Input, Modal, Popconfirm, Segmented, Spin, Table, Tabs, Tag, Timeline } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { ORDER_VIEW_STATUSES, type Order, type OrderStatus, type OrderView } from "../../service/order/model";
@@ -33,6 +33,8 @@ export function OrderPage() {
     ordersQuery,
     detailOrder,
     setDetailOrder,
+    orderDetail,
+    isLoadingDetail,
     acceptOrder,
     shipOrder,
     completeOrder,
@@ -49,6 +51,8 @@ export function OrderPage() {
   const asTengkulak = isTengkulak && !isDapurRole;
 
   const counts = ordersQuery.data?.summary.counts;
+  // Status di modal detail ikut data terbaru begitu detail selesai dimuat.
+  const shownOrder = orderDetail ?? detailOrder;
   const completedValue = ordersQuery.data?.summary.completedValue ?? 0;
   // Jumlah pesanan yang menunggu tindakan pengguna ini, ditampilkan sebagai badge di tab.
   const needsAction = asTengkulak ? (counts?.menunggu ?? 0) : isAkuntan ? (counts?.dikirim ?? 0) : 0;
@@ -195,33 +199,56 @@ export function OrderPage() {
           </Button>
         }
       >
-        {detailOrder && (
-          <Descriptions column={1} size="small" className="mt-2">
-            <Descriptions.Item label="Status">
-              <StatusTag status={detailOrder.status} />
-            </Descriptions.Item>
-            <Descriptions.Item label="Dapur">{detailOrder.kitchenName}</Descriptions.Item>
-            <Descriptions.Item label="Tengkulak">{detailOrder.tengkulakName}</Descriptions.Item>
-            <Descriptions.Item label="Produk">{detailOrder.productName}</Descriptions.Item>
-            <Descriptions.Item label="Jumlah">
-              {formatNumber(detailOrder.quantity)} {detailOrder.satuanSymbol}
-            </Descriptions.Item>
-            {detailOrder.gramPerUnit && (
-              <Descriptions.Item label="Perkiraan berat">
-                {formatEstimatedWeight(detailOrder.quantity, detailOrder.gramPerUnit)} ({formatConversion(detailOrder.gramPerUnit, detailOrder.satuanSymbol)})
+        {shownOrder && (
+          <>
+            <Descriptions column={1} size="small" className="mt-2">
+              <Descriptions.Item label="Status">
+                <StatusTag status={shownOrder.status} />
               </Descriptions.Item>
-            )}
-            <Descriptions.Item label="Harga satuan">{formatRupiah(detailOrder.unitPrice)}</Descriptions.Item>
-            <Descriptions.Item label="Total">{formatRupiah(detailOrder.totalPrice)}</Descriptions.Item>
-            <Descriptions.Item label="Tgl. kirim">{formatDate(detailOrder.deliveryDate)}</Descriptions.Item>
-            <Descriptions.Item label="Catatan">{detailOrder.note || "-"}</Descriptions.Item>
-            <Descriptions.Item label="Dipesan">{formatDateTime(detailOrder.createdAt)}</Descriptions.Item>
-            {detailOrder.status === "ditolak" && (
-              <Descriptions.Item label="Alasan ditolak">
-                <span className="text-red-600">{detailOrder.rejectionReason || "-"}</span>
+              <Descriptions.Item label="Dapur">{shownOrder.kitchenName}</Descriptions.Item>
+              <Descriptions.Item label="Tengkulak">{shownOrder.tengkulakName}</Descriptions.Item>
+              <Descriptions.Item label="Produk">{shownOrder.productName}</Descriptions.Item>
+              <Descriptions.Item label="Jumlah">
+                {formatNumber(shownOrder.quantity)} {shownOrder.satuanSymbol}
               </Descriptions.Item>
-            )}
-          </Descriptions>
+              {shownOrder.gramPerUnit && (
+                <Descriptions.Item label="Perkiraan berat">
+                  {formatEstimatedWeight(shownOrder.quantity, shownOrder.gramPerUnit)} ({formatConversion(shownOrder.gramPerUnit, shownOrder.satuanSymbol)})
+                </Descriptions.Item>
+              )}
+              <Descriptions.Item label="Harga satuan">{formatRupiah(shownOrder.unitPrice)}</Descriptions.Item>
+              <Descriptions.Item label="Total">{formatRupiah(shownOrder.totalPrice)}</Descriptions.Item>
+              <Descriptions.Item label="Tgl. kirim">{formatDate(shownOrder.deliveryDate)}</Descriptions.Item>
+              <Descriptions.Item label="Catatan">{shownOrder.note || "-"}</Descriptions.Item>
+              <Descriptions.Item label="Dipesan">{formatDateTime(shownOrder.createdAt)}</Descriptions.Item>
+              {shownOrder.status === "ditolak" && (
+                <Descriptions.Item label="Alasan ditolak">
+                  <span className="text-red-600">{shownOrder.rejectionReason || "-"}</span>
+                </Descriptions.Item>
+              )}
+            </Descriptions>
+
+            <Divider className="my-3" />
+            <div className="mb-2 font-semibold">Riwayat status</div>
+            <Spin spinning={isLoadingDetail}>
+              <Timeline
+                className="mt-3"
+                items={(orderDetail?.timeline ?? []).map((log) => ({
+                  color: ORDER_STATUS_COLOR[log.status],
+                  children: (
+                    <div>
+                      <div className="font-medium">{ORDER_STATUS_LABEL[log.status]}</div>
+                      <div className="text-xs text-gray-500">
+                        {formatDateTime(log.changedAt)}
+                        {log.changedByName && ` · ${log.changedByName}`}
+                      </div>
+                      {log.note && <div className="text-xs text-gray-600">{log.note}</div>}
+                    </div>
+                  ),
+                }))}
+              />
+            </Spin>
+          </>
         )}
       </Modal>
 

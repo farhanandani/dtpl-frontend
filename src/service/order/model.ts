@@ -36,6 +36,21 @@ export const orderSchema = z.object({
 });
 export type Order = z.infer<typeof orderSchema>;
 
+export const orderStatusLogSchema = z.object({
+  status: orderStatusSchema,
+  // Mis. alasan penolakan.
+  note: z.string().nullable(),
+  changedAt: z.string(),
+  changedByName: z.string().nullable(),
+});
+export type OrderStatusLog = z.infer<typeof orderStatusLogSchema>;
+
+// GET /orders/:id: pesanan + riwayat perubahan status, urut dari yang pertama.
+export const orderDetailSchema = orderSchema.extend({
+  timeline: z.array(orderStatusLogSchema),
+});
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
+
 // Dapur diambil backend dari Akuntan Dapur yang login. Stok produk langsung berkurang,
 // dan dikembalikan kalau pesanan ditolak.
 export const createOrderPayloadSchema = z.object({

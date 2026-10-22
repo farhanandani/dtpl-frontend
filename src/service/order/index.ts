@@ -2,11 +2,13 @@ import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
 import {
   createOrderPayloadSchema,
+  orderDetailSchema,
   orderSchema,
   paginatedOrdersSchema,
   rejectOrderPayloadSchema,
   type CreateOrderPayload,
   type Order,
+  type OrderDetail,
   type OrderListParams,
   type PaginatedOrders,
   type RejectOrderPayload,
@@ -18,6 +20,11 @@ export const orderService = {
   async getAll(params: OrderListParams = {}): Promise<PaginatedOrders> {
     const response = await api.get<ApiSuccess<PaginatedOrders>>("/orders", { params });
     return paginatedOrdersSchema.parse(response.data.data);
+  },
+
+  async getById(id: string): Promise<OrderDetail> {
+    const response = await api.get<ApiSuccess<OrderDetail>>(`/orders/${id}`);
+    return orderDetailSchema.parse(response.data.data);
   },
 
   async create(payload: CreateOrderPayload): Promise<Order> {

@@ -13,6 +13,11 @@ export function useOrders(params: OrderListParams = {}) {
   return useApiQuery(ordersKey(params), () => orderService.getAll(params));
 }
 
+// Ikut ter-refresh saat status berubah karena key-nya diawali "orders".
+export function useOrderDetail(id: string | undefined) {
+  return useApiQuery(["orders", "detail", id], () => orderService.getById(id!), { enabled: Boolean(id) });
+}
+
 export function useCreateOrder() {
   const queryClient = useQueryClient();
   return useApiMutation((payload: CreateOrderPayload) => orderService.create(payload), {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form } from "antd";
-import { useAcceptOrder, useCompleteOrder, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
+import { useAcceptOrder, useCompleteOrder, useOrderDetail, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
 import type { Order, OrderStatus, OrderView } from "../../service/order/model";
 
 export interface RejectFormValues {
@@ -19,6 +19,9 @@ export function useForm() {
   const completeOrder = useCompleteOrder();
 
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
+  // Detail + riwayat status diambil terpisah; sementara memuat, tampilkan data dari daftar.
+  const detailQuery = useOrderDetail(detailOrder?.id);
+  const orderDetail = detailQuery.data?.id === detailOrder?.id ? detailQuery.data : undefined;
   const [rejectingOrder, setRejectingOrder] = useState<Order | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
 
@@ -59,6 +62,8 @@ export function useForm() {
     ordersQuery,
     detailOrder,
     setDetailOrder,
+    orderDetail,
+    isLoadingDetail: detailQuery.isLoading,
     acceptOrder,
     shipOrder,
     completeOrder,
