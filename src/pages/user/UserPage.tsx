@@ -1,6 +1,7 @@
-import { DeleteOutlined, EditOutlined, MailOutlined, SearchOutlined, UserAddOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
+import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MailOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { Alert, App, Avatar, Button, Checkbox, Form, Input, Modal, Select, Table, Tag, Tooltip } from "antd";
 import type { FormInstance, TableColumnsType } from "antd";
+import type { ReactNode } from "react";
 import { useForm, type UserFormValues } from "./useForm";
 import type { User } from "../../service/user/model";
 import type { Kitchen } from "../../service/kitchen/model";
@@ -9,6 +10,28 @@ import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { PASSWORD_MESSAGE, PASSWORD_PATTERN, ROLE_COLOR, ROLE_LABEL } from "../../lib/labels";
+
+// Warna avatar ditentukan deterministik dari id user supaya konsisten tiap render.
+const AVATAR_COLORS = ["#2563eb", "#d97706", "#16a34a", "#db2777", "#7c3aed", "#0891b2", "#64748b", "#dc2626"];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const second = parts.length > 1 ? parts[1][0] : (parts[0][1] ?? "");
+  return (first + second).toUpperCase();
+}
+
+function getAvatarColor(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = seed.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+// Header kolom tabel ditulis kapital kecil + letter-spacing sesuai desain.
+function ColumnTitle({ children }: { children: ReactNode }) {
+  return <span className="text-xs font-medium uppercase tracking-wide text-gray-400">{children}</span>;
+}
 
 interface KitchenFieldProps {
   form: FormInstance<UserFormValues>;
@@ -116,6 +139,19 @@ export function UserPage() {
     isSaving,
   } = useForm();
   const { user: me, isAdmin, isAkuntan, isKepala, myKitchen } = useRole();
+  const { modal } = App.useApp();
+
+  const confirmDelete = (user: User) => {
+    modal.confirm({
+      title: "Hapus User",
+      icon: <ExclamationCircleFilled />,
+      content: `Akun ${user.name} (${user.roles.map((role) => ROLE_LABEL[role.name]).join(", ")}) akan dihapus. Tindakan ini tidak dapat dibatalkan.`,
+      okText: "Hapus",
+      okType: "danger",
+      cancelText: "Batal",
+      onOk: () => deleteUser.mutateAsync(user.id),
+    });
+  };
 
   const roleChoices: Role[] = isAdmin ? ["akuntan_dapur", "kepala_dapur", "tengkulak", "admin"] : ["akuntan_dapur", "kepala_dapur", "tengkulak"];
   const roleOptions = roleChoices.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
@@ -133,10 +169,19 @@ export function UserPage() {
   );
 
   const columns: TableColumnsType<User> = [
-    { title: "Nama", dataIndex: "name" },
-    { title: "Email", dataIndex: "email" },
     {
-      title: "Role",
+      title: <ColumnTitle>Nama</ColumnTitle>,
+      dataIndex: "name",
+      render: (name: string, user: User) => (
+        <div className="flex items-center gap-2.5">
+          <Avatar style={{ backgroundColor: getAvatarColor(user.id) }}>{getInitials(name)}</Avatar>
+          <span className="font-medium">{name}</span>
+        </div>
+      ),
+    },
+    { title: <ColumnTitle>Email</ColumnTitle>, dataIndex: "email" },
+    {
+      title: <ColumnTitle>Role</ColumnTitle>,
       dataIndex: "roles",
       render: (roles: User["roles"]) =>
         roles.length > 0
@@ -148,7 +193,7 @@ export function UserPage() {
           : "-",
     },
     {
-      title: "Dapur",
+      title: <ColumnTitle>Dapur</ColumnTitle>,
       render: (_, user) => {
         if (user.kitchens.length > 0) return user.kitchens.map((kitchen) => <Tag key={kitchen.id}>{kitchen.name}</Tag>);
         if (user.roles.some((role) => role.name === "admin")) return <Tag>Semua dapur</Tag>;
@@ -156,14 +201,14 @@ export function UserPage() {
       },
     },
     {
-      title: "Status",
+      title: <ColumnTitle>Status</ColumnTitle>,
       dataIndex: "status",
       render: (status: User["status"]) => (status === "menunggu_aktivasi" ? <Tag color="orange">Menunggu aktivasi</Tag> : <Tag color="green">Aktif</Tag>),
     },
     ...(canWrite
       ? [
           {
-            title: "Aksi",
+            title: <ColumnTitle>Aksi</ColumnTitle>,
             fixed: "right" as const,
             width: 120,
             render: (_: unknown, user: User) => (
@@ -183,15 +228,9 @@ export function UserPage() {
                 </Tooltip>
                 {/* Hapus akun cuma Superadmin, dan tidak bisa hapus akun sendiri. */}
                 {isAdmin && user.id !== me?.id && (
-                  <Popconfirm
-                    title="Hapus user?"
-                    description={`Akun ${user.name} (${user.roles.map((role) => ROLE_LABEL[role.name]).join(", ")}) akan dihapus.`}
-                    onConfirm={() => deleteUser.mutate(user.id)}
-                  >
-                    <Tooltip title="Hapus">
-                      <Button size="small" danger icon={<DeleteOutlined />} />
-                    </Tooltip>
-                  </Popconfirm>
+                  <Tooltip title="Hapus">
+                    <Button size="small" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(user)} />
+                  </Tooltip>
                 )}
               </div>
             ),
@@ -208,7 +247,11 @@ export function UserPage() {
         actions={
           <>
             {isKepala && <ReadOnlyBadge />}
-            {canWrite && <Button type="primary" icon={<UserAddOutlined />} onClick={openCreateModal} />}
+            {canWrite && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+                Tambah User
+              </Button>
+            )}
           </>
         }
       />
@@ -236,6 +279,7 @@ export function UserPage() {
           pageSize: 10,
           total: usersQuery.data?.meta.total,
           onChange: setPage,
+          showTotal: (total, range) => `Menampilkan ${range[0]} sampai ${range[1]} dari ${total} user`,
         }}
       />
 

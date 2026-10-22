@@ -7,12 +7,12 @@ export const ROLE_LABEL: Record<Role, string> = {
   tengkulak: "Tengkulak",
 };
 
-// Warna preset antd <Tag color>.
+// Warna preset antd <Tag color>. (Sprint 1 Figma: admin=blue, akuntan_dapur=gold, kepala_dapur=green)
 export const ROLE_COLOR: Record<Role, string> = {
-  admin: "red",
-  akuntan_dapur: "blue",
-  kepala_dapur: "cyan",
-  tengkulak: "green",
+  admin: "blue",
+  akuntan_dapur: "gold",
+  kepala_dapur: "green",
+  tengkulak: "purple",
 };
 
 export type OrderStatus = "menunggu" | "diproses" | "dikirim" | "selesai" | "ditolak";

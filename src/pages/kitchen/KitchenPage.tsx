@@ -1,18 +1,58 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, EnvironmentOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Form, Input, Modal, Popconfirm, Radio, Select, Table, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { Kitchen, KitchenMember } from "../../service/kitchen/model";
 import { PageHeader } from "../../components/PageHeader";
 
+// Palet warna lembut untuk avatar inisial, dipilih berdasarkan id supaya konsisten antar render.
+const AVATAR_PALETTE = [
+  { bg: "#eff6ff", border: "#dbeafe", text: "#2563eb" },
+  { bg: "#eef2ff", border: "#e0e7ff", text: "#4f46e5" },
+  { bg: "#fffbeb", border: "#fef3c7", text: "#d97706" },
+  { bg: "#ecfdf5", border: "#d1fae5", text: "#059669" },
+];
+
+function paletteFor(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+}
+
+// Inisial nama dapur: huruf pertama tiap kata, maks 3 huruf (mis. "Dapur Sentral Fatmawati" -> "DSF").
+function kitchenInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  return words
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+}
+
+// Inisial nama orang: 1 kata -> huruf pertama saja, >1 kata -> huruf pertama dari 2 kata pertama.
+function personInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0][0]?.toUpperCase() ?? "?";
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 function PersonList({ people }: { people: KitchenMember[] }) {
   if (people.length === 0) return <Tag>Belum ada</Tag>;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {people.map((person) => (
-        <div key={person.id}>
-          {person.name} {person.status === "menunggu_aktivasi" && <Tag color="orange">menunggu aktivasi</Tag>}
-          <div className="text-xs text-gray-500">{person.email}</div>
+        <div key={person.id} className="flex items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-semibold text-slate-600">
+            {personInitials(person.name)}
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              {person.name} {person.status === "menunggu_aktivasi" && <Tag color="orange">menunggu aktivasi</Tag>}
+            </div>
+            <div className="text-[11px] text-gray-400">{person.email}</div>
+          </div>
         </div>
       ))}
     </div>
@@ -44,8 +84,34 @@ export function KitchenPage() {
   const kepalaMode = Form.useWatch("kepalaMode", form);
 
   const columns: TableColumnsType<Kitchen> = [
-    { title: "Nama", dataIndex: "name" },
-    { title: "Alamat", dataIndex: "address" },
+    {
+      title: "Nama Dapur",
+      dataIndex: "name",
+      render: (name: string, kitchen) => {
+        const palette = paletteFor(kitchen.id);
+        return (
+          <div className="flex items-center gap-3">
+            <div
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+              style={{ backgroundColor: palette.bg, border: `1px solid ${palette.border}`, color: palette.text }}
+            >
+              {kitchenInitials(name)}
+            </div>
+            <span className="font-bold text-slate-900">{name}</span>
+          </div>
+        );
+      },
+    },
+    {
+      title: "Alamat Lokasi",
+      dataIndex: "address",
+      render: (address: string) => (
+        <div className="flex items-start gap-1.5 text-xs text-slate-600">
+          <EnvironmentOutlined className="mt-0.5 shrink-0 text-slate-400" />
+          <span>{address}</span>
+        </div>
+      ),
+    },
     { title: "Kepala Dapur", render: (_, kitchen) => <PersonList people={kepalaOf(kitchen)} /> },
     { title: "Akuntan Dapur", render: (_, kitchen) => <PersonList people={kitchen.akuntanDapur} /> },
     { title: "Tengkulak", dataIndex: "tengkulakCount" },
@@ -56,10 +122,15 @@ export function KitchenPage() {
       render: (_, kitchen) => (
         <div className="flex gap-1">
           <Tooltip title="Edit">
-            <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(kitchen)} />
+            <Button
+              size="small"
+              icon={<EditOutlined style={{ color: "#2563eb" }} />}
+              style={{ borderColor: "#bfdbfe" }}
+              onClick={() => openEditModal(kitchen)}
+            />
           </Tooltip>
           {/* Backend menolak hapus kalau dapur masih punya pengguna. */}
-          <Popconfirm title="Hapus dapur?" description={`Dapur ${kitchen.name} akan dihapus.`} onConfirm={() => deleteKitchen.mutate(kitchen.id)}>
+          <Popconfirm title="Hapus dapur ini?" onConfirm={() => deleteKitchen.mutate(kitchen.id)}>
             <Tooltip title="Hapus">
               <Button size="small" danger icon={<DeleteOutlined />} loading={deleteKitchen.isPending} />
             </Tooltip>
@@ -74,7 +145,11 @@ export function KitchenPage() {
       <PageHeader
         title="Dapur"
         subtitle="Satu dapur memiliki satu Kepala Dapur, serta banyak Akuntan Dapur dan Tengkulak."
-        actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
+        actions={
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+            Tambah Dapur
+          </Button>
+        }
       />
 
       <Table
@@ -92,21 +167,21 @@ export function KitchenPage() {
       />
 
       <Modal
-        title={editingKitchen ? "Edit Dapur" : "Tambah Dapur"}
+        title={editingKitchen ? "Edit Dapur" : "Tambah Dapur Baru"}
         open={modalOpen}
         onCancel={closeModal}
         onOk={() => form.submit()}
         okText={editingKitchen ? "Simpan" : "Tambah"}
         confirmLoading={isSaving}
-        width={640}
+        width={512}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item name="name" label="Nama Dapur" rules={[{ required: true, message: "Nama dapur wajib diisi" }]}>
-            <Input />
+            <Input placeholder="Nama Dapur" />
           </Form.Item>
 
           <Form.Item name="address" label="Alamat" rules={[{ required: true, message: "Alamat wajib diisi" }]}>
-            <Input />
+            <Input.TextArea rows={2} placeholder="Alamat lengkap dapur" />
           </Form.Item>
 
           {editingKitchen ? (

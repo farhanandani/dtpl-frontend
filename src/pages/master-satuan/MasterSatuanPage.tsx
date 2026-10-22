@@ -1,8 +1,8 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Popconfirm, Select, Table, Tag, Tooltip } from "antd";
+import { Button, Form, Input, Modal, Popconfirm, Select, Table, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
-import type { MasterSatuan, SatuanType } from "../../service/master-satuan/model";
+import type { MasterSatuan } from "../../service/master-satuan/model";
 import { useAuthStore } from "../../store/useAuthStore";
 
 export function MasterSatuanPage() {
@@ -26,11 +26,6 @@ export function MasterSatuanPage() {
   const columns: TableColumnsType<MasterSatuan> = [
     { title: "Nama", dataIndex: "name" },
     { title: "Simbol", dataIndex: "symbol" },
-    {
-      title: "Jenis",
-      dataIndex: "type",
-      render: (type: SatuanType) => (type === "turunan" ? <Tag color="purple">Turunan</Tag> : <Tag color="blue">Baku</Tag>),
-    },
     { title: "Deskripsi", dataIndex: "description", render: (description: string | null) => description ?? "-" },
     ...(isAdmin
       ? [
@@ -58,8 +53,12 @@ export function MasterSatuanPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Satuan</h1>
-        {isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
+        <h1 className="text-2xl font-bold">Satuan</h1>
+        {isAdmin && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+            Tambah Satuan
+          </Button>
+        )}
       </div>
 
       <Table
@@ -73,6 +72,7 @@ export function MasterSatuanPage() {
           pageSize: 10,
           total: masterSatuanQuery.data?.meta.total,
           onChange: setPage,
+          showTotal: (total, range) => `Menampilkan ${range[0]} sampai ${range[1]} dari ${total} data`,
         }}
       />
 

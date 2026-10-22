@@ -54,8 +54,12 @@ export function MasterKategoriPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Kategori</h1>
-        {isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
+        <h1 className="text-2xl font-bold">Kategori</h1>
+        {isAdmin && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+            Tambah Kategori
+          </Button>
+        )}
       </div>
 
       <Table
