@@ -23,8 +23,8 @@ export function useForm() {
 
   const openCreateModal = () => {
     setEditingMasterSatuan(null);
+    // Jenis sengaja tidak diisi otomatis: Superadmin wajib memilih sendiri.
     form.resetFields();
-    form.setFieldsValue({ type: "baku" });
     setModalOpen(true);
   };
 
@@ -41,9 +41,16 @@ export function useForm() {
 
   const closeModal = () => setModalOpen(false);
 
+  // Jenis satuan dikunci begitu satuan sudah dipakai produk.
+  const isTypeLocked = (editingMasterSatuan?.productCount ?? 0) > 0;
+
   const handleSubmit = async (values: MasterSatuanFormValues) => {
     if (editingMasterSatuan) {
-      await updateMasterSatuan.mutateAsync({ id: editingMasterSatuan.id, payload: values });
+      const { type, ...rest } = values;
+      await updateMasterSatuan.mutateAsync({
+        id: editingMasterSatuan.id,
+        payload: isTypeLocked ? rest : { ...rest, type },
+      });
     } else {
       await createMasterSatuan.mutateAsync(values as CreateMasterSatuanPayload);
     }
@@ -57,6 +64,7 @@ export function useForm() {
     form,
     modalOpen,
     editingMasterSatuan,
+    isTypeLocked,
     openCreateModal,
     openEditModal,
     closeModal,

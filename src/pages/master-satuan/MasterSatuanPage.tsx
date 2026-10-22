@@ -13,6 +13,7 @@ export function MasterSatuanPage() {
     form,
     modalOpen,
     editingMasterSatuan,
+    isTypeLocked,
     openCreateModal,
     openEditModal,
     closeModal,
@@ -95,15 +96,21 @@ export function MasterSatuanPage() {
           <Form.Item
             name="type"
             label="Jenis Satuan"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: "Jenis satuan wajib dipilih" }]}
             extra={
-              <>
-                <b>Baku</b>: satuan standar (mis. kg, liter). <b>Turunan</b>: satuan non-standar (mis. ikat, butir); saat dipakai di produk,
-                tengkulak diminta mengisi konversinya ke gram.
-              </>
+              isTypeLocked ? (
+                <>Jenis tidak dapat diubah karena satuan sudah dipakai {editingMasterSatuan?.productCount} produk.</>
+              ) : (
+                <>
+                  <b>Baku</b>: satuan standar (mis. kg, liter). <b>Turunan</b>: satuan non-standar (mis. ikat, butir); saat dipakai di
+                  produk, tengkulak diminta mengisi konversinya ke gram.
+                </>
+              )
             }
           >
             <Select
+              placeholder="Pilih jenis satuan"
+              disabled={isTypeLocked}
               options={[
                 { value: "baku", label: "Baku" },
                 { value: "turunan", label: "Turunan" },
