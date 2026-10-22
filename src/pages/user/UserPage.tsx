@@ -45,10 +45,11 @@ function KitchenField({ form, kitchens, editingUser }: KitchenFieldProps) {
         name="kitchenIds"
         label={
           <span>
-            Dapur <span className="text-gray-500">(opsional, boleh lebih dari satu)</span>
+            Dapur <span className="text-gray-500">(boleh lebih dari satu)</span>
           </span>
         }
         extra="Tengkulak dapat melayani beberapa dapur sekaligus."
+        rules={[{ required: true, type: "array", min: 1, message: "Pilih minimal 1 dapur" }]}
       >
         <Checkbox.Group options={kitchens.map((kitchen) => ({ value: kitchen.id, label: kitchen.name }))} />
       </Form.Item>
@@ -69,21 +70,25 @@ function KitchenField({ form, kitchens, editingUser }: KitchenFieldProps) {
     return { value: kitchen.id, label: blocked ? `${kitchen.name} (sudah ada Kepala Dapur)` : kitchen.name, disabled: blocked };
   });
 
+  // Kepala Dapur: opsional, boleh ditugaskan belakangan. Akuntan Dapur: wajib langsung saat dibuat.
+  const isOptional = role === "kepala_dapur";
+
   return (
     <Form.Item
       name="kitchenId"
       label={
         <span>
-          Dapur <span className="text-gray-500">(opsional)</span>
+          Dapur {isOptional && <span className="text-gray-500">(opsional)</span>}
         </span>
       }
+      rules={isOptional ? [] : [{ required: true, message: "Dapur wajib dipilih" }]}
       extra={
         role === "kepala_dapur"
           ? "1 dapur hanya 1 Kepala Dapur. Setelah ditugaskan, Kepala Dapur tidak dapat dipindah."
           : "Akuntan Dapur dapat dipindah ke dapur mana pun. Satu dapur boleh memiliki banyak Akuntan Dapur."
       }
     >
-      <Select allowClear options={options} placeholder="Belum ditugaskan ke dapur" />
+      <Select allowClear={isOptional} options={options} placeholder="Belum ditugaskan ke dapur" />
     </Form.Item>
   );
 }
@@ -116,7 +121,7 @@ export function UserPage() {
   const roleOptions = roleChoices.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
 
   const subtitle = isAdmin ? (
-    "Seluruh pengguna. Dapur boleh dikosongkan saat membuat akun dan ditugaskan nanti. Akun baru menerima link aktivasi lewat email."
+    "Seluruh pengguna. Dapur wajib dipilih saat membuat akun, kecuali untuk Kepala Dapur (boleh ditugaskan belakangan). Akun baru menerima link aktivasi lewat email."
   ) : isAkuntan ? (
     <span>
       Pengguna di <b>{myKitchen?.name}</b>. Akun baru otomatis ditugaskan ke dapur Anda.
