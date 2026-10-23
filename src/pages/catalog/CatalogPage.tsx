@@ -1,5 +1,5 @@
 import { LockOutlined, SearchOutlined, TruckOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Descriptions, Divider, Empty, Form, Input, InputNumber, Modal, Pagination, Select, Spin, Tag } from "antd";
+import { Alert, Button, Checkbox, Descriptions, Divider, Empty, Form, Image, Input, InputNumber, Modal, Pagination, Select, Spin, Tag } from "antd";
 import { CATALOG_PAGE_SIZE, useForm } from "./useForm";
 import type { Product } from "../../service/product/model";
 import { useRole } from "../../hooks/useRole";
@@ -26,7 +26,14 @@ function ProductCard({ product, canOrder, onOpen }: ProductCardProps) {
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-px hover:shadow-lg">
       <div className="grid h-28 place-items-center bg-gradient-to-br from-green-50 to-yellow-50 text-5xl">
-        {product.photos[0] ? <img src={product.photos[0].url} alt={product.name} className="h-full w-full object-cover" /> : product.masterKategoriIcon}
+        {product.photos[0] ? (
+          // Klik untuk memperbesar; foto lain produk ini bisa digeser di pratinjau.
+          <Image.PreviewGroup items={product.photos.map((photo) => photo.url)}>
+            <Image src={product.photos[0].url} alt={product.name} classNames={{ root: "!block h-full w-full", image: "h-full w-full object-cover" }} />
+          </Image.PreviewGroup>
+        ) : (
+          product.masterKategoriIcon
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3.5">
         <div>
@@ -164,14 +171,18 @@ export function CatalogPage() {
           <>
             {selectedProduct.photos.length > 0 && (
               <div className="mb-3 flex gap-2">
-                {selectedProduct.photos.map((photo, index) => (
-                  <img
-                    key={photo.id}
-                    src={photo.url}
-                    alt={`Foto ${index + 1} ${selectedProduct.name}`}
-                    className="h-21 w-21 rounded-lg border border-gray-200 object-cover"
-                  />
-                ))}
+                <Image.PreviewGroup>
+                  {selectedProduct.photos.map((photo, index) => (
+                    <Image
+                      key={photo.id}
+                      src={photo.url}
+                      alt={`Foto ${index + 1} ${selectedProduct.name}`}
+                      width={84}
+                      height={84}
+                      classNames={{ image: "rounded-lg border border-gray-200 object-cover" }}
+                    />
+                  ))}
+                </Image.PreviewGroup>
               </div>
             )}
 
