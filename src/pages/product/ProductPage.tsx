@@ -1,4 +1,4 @@
-import { PlusOutlined } from "@ant-design/icons";
+import { EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch, Table, Tooltip, Upload } from "antd";
 import type { TableColumnsType, UploadProps } from "antd";
 import { useForm } from "./useForm";
@@ -23,6 +23,8 @@ export function ProductPage() {
     form,
     modalOpen,
     openCreateModal,
+    editingProduct,
+    openEditModal,
     closeModal,
     photos,
     setPhotos,
@@ -110,11 +112,15 @@ export function ProductPage() {
     {
       title: "Aksi",
       fixed: "right",
-      width: 90,
       render: (_, product) => (
-        <Button size="small" icon={<PlusOutlined />} onClick={() => openStockModal(product)}>
-          Stok
-        </Button>
+        <div className="flex gap-1">
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(product)}>
+            Ubah
+          </Button>
+          <Button size="small" icon={<PlusOutlined />} onClick={() => openStockModal(product)}>
+            Stok
+          </Button>
+        </div>
       ),
     },
   ];
@@ -143,7 +149,7 @@ export function ProductPage() {
         }}
       />
 
-      <Modal title="Tambah Produk" open={modalOpen} onCancel={closeModal} onOk={() => form.submit()} okText="Simpan" confirmLoading={isSaving} width={640}>
+      <Modal title={editingProduct ? `Ubah Produk · ${editingProduct.name}` : "Tambah Produk"} open={modalOpen} onCancel={closeModal} onOk={() => form.submit()} okText="Simpan" confirmLoading={isSaving} width={640}>
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item name="name" label="Nama Produk" rules={[{ required: true, message: "Nama produk wajib diisi" }]}>
             <Input placeholder="mis. Bayam Hijau" />
@@ -153,7 +159,12 @@ export function ProductPage() {
             <Form.Item name="masterKategoriId" label="Kategori" rules={[{ required: true, message: "Pilih kategori dari master data" }]}>
               <Select options={kategoriOptions} placeholder="Pilih..." />
             </Form.Item>
-            <Form.Item name="masterSatuanId" label="Satuan" rules={[{ required: true, message: "Pilih satuan dari master data" }]}>
+            <Form.Item
+              name="masterSatuanId"
+              label="Satuan"
+              extra={editingProduct ? "Tidak dapat diganti kalau produk sudah pernah dipesan." : undefined}
+              rules={[{ required: true, message: "Pilih satuan dari master data" }]}
+            >
               <Select options={satuanOptions} placeholder="Pilih..." />
             </Form.Item>
           </div>
@@ -177,9 +188,15 @@ export function ProductPage() {
             <Form.Item name="price" label="Harga per satuan (Rp)" rules={[{ required: true, message: "Harga harus lebih dari 0" }]}>
               <InputNumber className="w-full" min={1} step={100} placeholder="14000" />
             </Form.Item>
-            <Form.Item name="stock" label="Stok awal" rules={[{ required: true, message: "Stok tidak boleh kosong atau negatif" }]}>
-              <InputNumber className="w-full" min={0} precision={0} placeholder="0" />
-            </Form.Item>
+            {editingProduct ? (
+              <Form.Item label="Stok" extra="Stok bertambah lewat tombol Stok dan berkurang otomatis dari pesanan.">
+                <InputNumber className="w-full" value={editingProduct.stock} disabled />
+              </Form.Item>
+            ) : (
+              <Form.Item name="stock" label="Stok awal" rules={[{ required: true, message: "Stok tidak boleh kosong atau negatif" }]}>
+                <InputNumber className="w-full" min={0} precision={0} placeholder="0" />
+              </Form.Item>
+            )}
           </div>
 
           <Form.Item

@@ -7,6 +7,7 @@ import type {
   CreateProductPayload,
   ProductListParams,
   StockHistoryParams,
+  UpdateProductPayload,
 } from "../service/product/model";
 import { useApiMutation, useApiQuery } from "./useHook";
 
@@ -41,6 +42,30 @@ export function useCreateProduct() {
     },
     {
       successMessage: "Produk berhasil ditambahkan",
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
+    },
+  );
+}
+
+// Foto lama dikirim ulang lewat fileId-nya; foto baru di-upload dulu. Urutan array = urutan tampil.
+export type ProductPhotoInput = { fileId: string } | { file: File };
+
+export interface UpdateProductInput extends Omit<UpdateProductPayload, "photoFileIds"> {
+  id: string;
+  photos: ProductPhotoInput[];
+}
+
+export function useUpdateProduct() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    async ({ id, photos, ...payload }: UpdateProductInput) => {
+      const photoFileIds = await Promise.all(
+        photos.map(async (photo) => ("fileId" in photo ? photo.fileId : (await fileService.upload(photo.file)).id)),
+      );
+      return productService.update(id, { ...payload, photoFileIds });
+    },
+    {
+      successMessage: "Produk berhasil diubah",
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
     },
   );

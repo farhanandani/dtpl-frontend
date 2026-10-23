@@ -63,6 +63,16 @@ export const createProductPayloadSchema = z.object({
 });
 export type CreateProductPayload = z.infer<typeof createProductPayloadSchema>;
 
+// Stok tidak diubah lewat sini (pakai tambah stok). photoFileIds menggantikan semua foto, urutannya = urutan tampil.
+export const updateProductPayloadSchema = createProductPayloadSchema
+  .omit({ stock: true })
+  .partial()
+  .extend({
+    // null = matikan peringatan stok menipis.
+    lowStockThreshold: z.number().int().min(0).nullable().optional(),
+  });
+export type UpdateProductPayload = z.infer<typeof updateProductPayloadSchema>;
+
 export const addStockPayloadSchema = z.object({
   quantity: z.number().int().positive(),
   // Mis. "Panen kebun blok A". Tercatat di riwayat stok.

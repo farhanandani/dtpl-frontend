@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form, type UploadFile } from "antd";
-import { useCreateProduct, useMyProducts, useSetProductVisibility } from "../../react-query/useProduct";
+import { useCreateProduct, useMyProducts, useSetProductVisibility, useUpdateProduct } from "../../react-query/useProduct";
 import { useMasterKategoriList } from "../../react-query/useMasterKategori";
 import { useMasterSatuanList } from "../../react-query/useMasterSatuan";
 import { useMessage } from "../../hooks/useMessage";
@@ -26,9 +26,12 @@ export function useForm() {
   const kategoriQuery = useMasterKategoriList({ page: 1, limit: 100 });
   const satuanQuery = useMasterSatuanList({ page: 1, limit: 100 });
   const createProduct = useCreateProduct();
+  const updateProduct = useUpdateProduct();
   const setVisibility = useSetProductVisibility();
 
   const [modalOpen, setModalOpen] = useState(false);
+  // null = mode tambah produk.
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [photos, setPhotos] = useState<UploadFile[]>([]);
   const [form] = Form.useForm<ProductFormValues>();
 
@@ -44,9 +47,28 @@ export function useForm() {
   const findSatuan = (id?: string) => satuanList.find((satuan) => satuan.id === id);
 
   const openCreateModal = () => {
+    setEditingProduct(null);
     form.resetFields();
     form.setFieldsValue({ isVisible: true });
     setPhotos([]);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (product: Product) => {
+    setEditingProduct(product);
+    form.resetFields();
+    form.setFieldsValue({
+      name: product.name,
+      masterKategoriId: product.masterKategoriId,
+      masterSatuanId: product.masterSatuanId,
+      gramPerUnit: product.gramPerUnit ?? undefined,
+      price: product.price,
+      lowStockThreshold: product.lowStockThreshold ?? undefined,
+      description: product.description ?? undefined,
+      isVisible: product.isVisible,
+    });
+    // Foto lama ditandai dengan uid = id file-nya.
+    setPhotos(product.photos.map((photo, index) => ({ uid: photo.id, name: `Foto ${index + 1}`, status: "done", url: photo.url })));
     setModalOpen(true);
   };
 
@@ -54,6 +76,23 @@ export function useForm() {
 
   const handleSubmit = async (values: ProductFormValues) => {
     const isTurunan = findSatuan(values.masterSatuanId)?.type === "turunan";
+    if (editingProduct) {
+      await updateProduct.mutateAsync({
+        id: editingProduct.id,
+        name: values.name,
+        masterKategoriId: values.masterKategoriId,
+        masterSatuanId: values.masterSatuanId,
+        gramPerUnit: isTurunan ? values.gramPerUnit : undefined,
+        price: values.price,
+        // Dikosongkan = hapus deskripsi / matikan peringatan stok.
+        description: values.description ?? "",
+        lowStockThreshold: values.lowStockThreshold ?? null,
+        isVisible: values.isVisible,
+        photos: photos.map((photo) => (photo.originFileObj ? { file: photo.originFileObj } : { fileId: photo.uid })),
+      });
+      closeModal();
+      return;
+    }
     await createProduct.mutateAsync({
       ...values,
       gramPerUnit: isTurunan ? values.gramPerUnit : undefined,
@@ -82,11 +121,13 @@ export function useForm() {
     form,
     modalOpen,
     openCreateModal,
+    editingProduct,
+    openEditModal,
     closeModal,
     photos,
     setPhotos,
     handleSubmit,
-    isSaving: createProduct.isPending,
+    isSaving: createProduct.isPending || updateProduct.isPending,
     handleVisibilityChange,
     isTogglingId: setVisibility.isPending ? setVisibility.variables?.id : undefined,
     stockProduct,

@@ -9,6 +9,7 @@ import {
   paginatedProductsSchema,
   paginatedStockMovementsSchema,
   productSchema,
+  updateProductPayloadSchema,
   type AddStockPayload,
   type CatalogListParams,
   type CatalogStockPayload,
@@ -20,6 +21,7 @@ import {
   type Product,
   type ProductListParams,
   type StockHistoryParams,
+  type UpdateProductPayload,
 } from "./model";
 
 export const productService = {
@@ -43,6 +45,12 @@ export const productService = {
   async create(payload: CreateProductPayload): Promise<Product> {
     const validPayload = createProductPayloadSchema.parse(payload);
     const response = await api.post<ApiSuccess<Product>>("/products", validPayload);
+    return productSchema.parse(response.data.data);
+  },
+
+  async update(id: string, payload: UpdateProductPayload): Promise<Product> {
+    const validPayload = updateProductPayloadSchema.parse(payload);
+    const response = await api.patch<ApiSuccess<Product>>(`/products/${id}`, validPayload);
     return productSchema.parse(response.data.data);
   },
 
