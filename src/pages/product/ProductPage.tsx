@@ -1,4 +1,4 @@
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { EditOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch, Table, Tooltip, Upload } from "antd";
 import type { TableColumnsType, UploadProps } from "antd";
 import { useForm } from "./useForm";
@@ -93,16 +93,17 @@ export function ProductPage() {
     {
       title: "Tampil di katalog",
       render: (_, product) => (
-        <div className="flex items-center gap-2">
-          <Tooltip title="Tampilkan di katalog dapur">
+        <div className="flex items-center gap-3">
+          <Tooltip title={product.isVisible ? "Sembunyikan dari katalog dapur" : "Tampilkan di katalog dapur"}>
             <Switch
               checked={product.isVisible}
               loading={isTogglingId === product.id}
               onChange={(checked) => handleVisibilityChange(product, checked)}
             />
           </Tooltip>
+          {/* Tombol berbingkai supaya jelas bisa diklik untuk mengatur jumlah yang ditawarkan. */}
           <Tooltip title="Atur jumlah yang ditawarkan di katalog">
-            <Button size="small" type="link" className="px-1" onClick={() => openCatalogModal(product)}>
+            <Button size="small" icon={<SettingOutlined />} iconPlacement="end" onClick={() => openCatalogModal(product)}>
               {product.catalogStock == null ? "Seluruh stok" : `${formatNumber(product.catalogStock)} ${product.masterSatuanSymbol}`}
             </Button>
           </Tooltip>
@@ -131,7 +132,7 @@ export function ProductPage() {
     <div>
       <PageHeader
         title="Produk Saya"
-        subtitle="Produk yang diaktifkan muncul di katalog dapur. Klik jumlah di kolom Tampil di katalog untuk mengatur berapa yang ditawarkan."
+        subtitle="Produk yang diaktifkan muncul di katalog dapur. Klik tombol jumlah di kolom Tampil di katalog untuk mengatur berapa banyak stok yang dijual ke dapur."
         actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
       />
 
