@@ -4,6 +4,7 @@ import type { TableColumnsType } from "antd";
 import { useForm, type StockFilter } from "./useForm";
 import type { Product, StockMovement } from "../../service/product/model";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ProductThumb } from "../../components/ProductThumb";
 import { AddStockModal } from "../../components/stock/AddStockModal";
 import { StockStatusTag } from "../../components/stock/StockStatusTag";
@@ -72,12 +73,19 @@ export function StockPage() {
           <span className="text-gray-400">Belum diatur</span>
         ),
     },
-    { title: "Status", render: (_, product) => <StockStatusTag product={product} /> },
+    {
+      title: "Status",
+      render: (_, product, index) => (
+        <span {...guideFirst(index, "stock-status")}>
+          <StockStatusTag product={product} />
+        </span>
+      ),
+    },
     {
       title: "Aksi",
       fixed: "right",
-      render: (_, product) => (
-        <div className="flex gap-1">
+      render: (_, product, index) => (
+        <div className="flex gap-1" {...guideFirst(index, "stock-actions")}>
           <Button size="small" icon={<PlusOutlined />} onClick={() => openStockModal(product)}>
             Stok
           </Button>
@@ -112,7 +120,19 @@ export function StockPage() {
 
   return (
     <div>
-      <PageHeader title="Stok Produk" subtitle="Pantau stok terkini, atur batas minimum, dan catat stok masuk dari hasil panen." />
+      <PageHeader
+        title="Stok Produk"
+        subtitle="Jumlah stok setiap produk dan riwayat perubahannya."
+        guide={[
+          { target: "stock-filter", title: "Saring produk", description: "Pilih Stok menipis untuk melihat produk yang stoknya di bawah batas minimum." },
+          { target: "stock-status", title: "Status stok", description: "Aman, Menipis, atau Habis, dihitung dari stok saat ini dan batas minimum." },
+          {
+            target: "stock-actions",
+            title: "Stok, batas, dan riwayat",
+            description: "Stok mencatat stok masuk dari hasil panen. Ikon gerigi mengatur batas minimum. Ikon jam membuka riwayat perubahan stok, termasuk dari pesanan.",
+          },
+        ]}
+      />
 
       {summary && summary.lowStockCount > 0 && (
         <Alert
@@ -133,15 +153,17 @@ export function StockPage() {
         <Alert className="mb-3" type="error" showIcon title={`${summary.outOfStockCount} produk stoknya habis.`} />
       )}
 
-      <Segmented<StockFilter>
-        className="mb-3"
-        value={filter}
-        onChange={changeFilter}
-        options={[
-          { value: "semua", label: "Semua produk" },
-          { value: "menipis", label: "Stok menipis" },
-        ]}
-      />
+      <div data-guide="stock-filter">
+        <Segmented<StockFilter>
+          className="mb-3"
+          value={filter}
+          onChange={changeFilter}
+          options={[
+            { value: "semua", label: "Semua produk" },
+            { value: "menipis", label: "Stok menipis" },
+          ]}
+        />
+      </div>
 
       <Table
         rowKey="id"

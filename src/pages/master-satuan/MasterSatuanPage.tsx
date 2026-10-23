@@ -4,6 +4,8 @@ import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { MasterSatuan } from "../../service/master-satuan/model";
 import { useAuthStore } from "../../store/useAuthStore";
+import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 
 export function MasterSatuanPage() {
   const {
@@ -34,8 +36,8 @@ export function MasterSatuanPage() {
             title: "Aksi",
             fixed: "right" as const,
             width: 90,
-            render: (_: unknown, masterSatuan: MasterSatuan) => (
-              <div className="flex gap-1">
+            render: (_: unknown, masterSatuan: MasterSatuan, index: number) => (
+              <div className="flex gap-1" {...guideFirst(index, "master-actions")}>
                 <Tooltip title="Edit">
                   <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(masterSatuan)} />
                 </Tooltip>
@@ -53,14 +55,37 @@ export function MasterSatuanPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Satuan</h1>
-        {isAdmin && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-            Tambah Satuan
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Satuan"
+        subtitle="Satuan yang dipakai tengkulak saat menjual produk."
+        guide={[
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-add",
+                  title: "Tambah satuan",
+                  description: "Satuan baku (kg, gram) dipakai langsung. Satuan turunan (ikat, sisir) butuh berat per satuan yang diisi tengkulak di produknya.",
+                },
+              ]
+            : []),
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-actions",
+                  title: "Ubah atau hapus",
+                  description: "Jenis satuan terkunci dan satuan tidak bisa dihapus kalau sudah dipakai produk.",
+                },
+              ]
+            : []),
+        ]}
+        actions={
+          isAdmin && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="master-add">
+              Tambah Satuan
+            </Button>
+          )
+        }
+      />
 
       <Table
         rowKey="id"

@@ -4,6 +4,8 @@ import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { MasterKategori } from "../../service/master-kategori/model";
 import { useAuthStore } from "../../store/useAuthStore";
+import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { EmojiPickerInput } from "../../components/EmojiPickerInput";
 
 export function MasterKategoriPage() {
@@ -34,8 +36,8 @@ export function MasterKategoriPage() {
             title: "Aksi",
             fixed: "right" as const,
             width: 90,
-            render: (_: unknown, masterKategori: MasterKategori) => (
-              <div className="flex gap-1">
+            render: (_: unknown, masterKategori: MasterKategori, index: number) => (
+              <div className="flex gap-1" {...guideFirst(index, "master-actions")}>
                 <Tooltip title="Edit">
                   <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(masterKategori)} />
                 </Tooltip>
@@ -53,14 +55,37 @@ export function MasterKategoriPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Kategori</h1>
-        {isAdmin && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-            Tambah Kategori
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Kategori"
+        subtitle="Kategori untuk mengelompokkan produk di katalog."
+        guide={[
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-add",
+                  title: "Tambah kategori",
+                  description: "Kategori dipilih tengkulak saat menambah produk dan dipakai dapur untuk menyaring katalog.",
+                },
+              ]
+            : []),
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-actions",
+                  title: "Ubah atau hapus",
+                  description: "Kategori yang sudah dipakai produk tidak bisa dihapus.",
+                },
+              ]
+            : []),
+        ]}
+        actions={
+          isAdmin && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="master-add">
+              Tambah Kategori
+            </Button>
+          )
+        }
+      />
 
       <Table
         rowKey="id"

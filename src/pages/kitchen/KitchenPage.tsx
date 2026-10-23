@@ -4,6 +4,7 @@ import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { Kitchen, KitchenMember } from "../../service/kitchen/model";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 
 // Palet warna lembut untuk avatar inisial, dipilih berdasarkan id supaya konsisten antar render.
 const AVATAR_PALETTE = [
@@ -112,15 +113,22 @@ export function KitchenPage() {
         </div>
       ),
     },
-    { title: "Kepala Dapur", render: (_, kitchen) => <PersonList people={kepalaOf(kitchen)} /> },
+    {
+      title: "Kepala Dapur",
+      render: (_, kitchen, index) => (
+        <div {...guideFirst(index, "kitchen-head")}>
+          <PersonList people={kepalaOf(kitchen)} />
+        </div>
+      ),
+    },
     { title: "Akuntan Dapur", render: (_, kitchen) => <PersonList people={kitchen.akuntanDapur} /> },
     { title: "Tengkulak", dataIndex: "tengkulakCount" },
     {
       title: "Aksi",
       fixed: "right",
       width: 90,
-      render: (_, kitchen) => (
-        <div className="flex gap-1">
+      render: (_, kitchen, index) => (
+        <div className="flex gap-1" {...guideFirst(index, "kitchen-actions")}>
           <Tooltip title="Edit">
             <Button
               size="small"
@@ -144,9 +152,22 @@ export function KitchenPage() {
     <div>
       <PageHeader
         title="Dapur"
-        subtitle="Satu dapur memiliki satu Kepala Dapur, serta banyak Akuntan Dapur dan Tengkulak."
+        subtitle="Daftar dapur yang terdaftar di PanenHub."
+        guide={[
+          {
+            target: "kitchen-add",
+            title: "Tambah dapur",
+            description: "Isi nama, alamat, dan Kepala Dapur. Kepala Dapur bisa dipilih dari akun yang ada atau dibuat baru.",
+          },
+          {
+            target: "kitchen-head",
+            title: "Kepala Dapur",
+            description: "Setiap dapur punya satu Kepala Dapur. Kepala Dapur tidak dapat diganti lewat edit dapur dan tidak dapat dipindah ke dapur lain.",
+          },
+          { target: "kitchen-actions", title: "Ubah atau hapus", description: "Dapur yang masih punya pengguna tidak bisa dihapus." },
+        ]}
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="kitchen-add">
             Tambah Dapur
           </Button>
         }

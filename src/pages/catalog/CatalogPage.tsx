@@ -5,6 +5,7 @@ import type { Product } from "../../service/product/model";
 import { useRole } from "../../hooks/useRole";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ProductThumb } from "../../components/ProductThumb";
 import { formatConversion, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
@@ -19,12 +20,16 @@ interface ProductCardProps {
   product: Product;
   canOrder: boolean;
   onOpen: (product: Product) => void;
+  index: number;
 }
 
-function ProductCard({ product, canOrder, onOpen }: ProductCardProps) {
+function ProductCard({ product, canOrder, onOpen, index }: ProductCardProps) {
   const soldOut = product.stock <= 0;
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-px hover:shadow-lg">
+    <div
+      className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-px hover:shadow-lg"
+      {...guideFirst(index, "catalog-card")}
+    >
       <div className="grid h-28 shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-green-50 to-yellow-50 text-5xl">
         {product.photos[0] ? (
           // Klik untuk memperbesar; foto lain produk ini bisa digeser di pratinjau.
@@ -56,7 +61,7 @@ function ProductCard({ product, canOrder, onOpen }: ProductCardProps) {
           {soldOut ? "Stok habis" : `Stok ${formatNumber(product.stock)} ${product.masterSatuanSymbol}`}
         </div>
       </div>
-      <div className="flex gap-2 px-3.5 pb-3.5">
+      <div className="flex gap-2 px-3.5 pb-3.5" {...guideFirst(index, "catalog-order")}>
         <Button className="flex-1" onClick={() => onOpen(product)}>
           Detail
         </Button>
@@ -105,13 +110,28 @@ export function CatalogPage() {
         title="Katalog Produk"
         subtitle={
           <span>
-            Pesanan dikirim ke <b>{myKitchen?.name}</b>.
+            Produk dari tengkulak yang bisa dipesan untuk <b>{myKitchen?.name}</b>.
           </span>
         }
         actions={isKepala && <ReadOnlyBadge />}
+        guide={[
+          {
+            target: "catalog-filter",
+            title: "Cari produk",
+            description: "Cari lewat nama, kategori, atau kata di deskripsi. Centang Hanya yang ada stok untuk menyembunyikan produk yang habis.",
+          },
+          {
+            target: "catalog-card",
+            title: "Kartu produk",
+            description: "Berisi harga, satuan, stok yang bisa dipesan, dan tengkulak penyedianya. Klik foto untuk memperbesar.",
+          },
+          isAkuntan
+            ? { target: "catalog-order", title: "Memesan", description: "Klik Pesan, isi jumlah dan tanggal pengiriman. Pesanan langsung diteruskan ke tengkulak." }
+            : { target: "catalog-order", title: "Detail produk", description: "Lihat informasi lengkap produk. Pemesanan dilakukan oleh Akuntan Dapur." },
+        ]}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5" data-guide="catalog-filter">
         <Input
           className="max-w-xs"
           allowClear
@@ -136,8 +156,8 @@ export function CatalogPage() {
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} canOrder={isAkuntan} onOpen={openProduct} />
+            {products.map((product, index) => (
+              <ProductCard key={product.id} product={product} canOrder={isAkuntan} onOpen={openProduct} index={index} />
             ))}
           </div>
         )}

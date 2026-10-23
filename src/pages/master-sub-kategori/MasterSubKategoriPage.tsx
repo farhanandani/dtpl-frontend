@@ -4,6 +4,8 @@ import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { MasterSubKategori } from "../../service/master-sub-kategori/model";
 import { useAuthStore } from "../../store/useAuthStore";
+import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { EmojiPickerInput } from "../../components/EmojiPickerInput";
 
 export function MasterSubKategoriPage() {
@@ -38,8 +40,8 @@ export function MasterSubKategoriPage() {
             title: "Aksi",
             fixed: "right" as const,
             width: 90,
-            render: (_: unknown, masterSubKategori: MasterSubKategori) => (
-              <div className="flex gap-1">
+            render: (_: unknown, masterSubKategori: MasterSubKategori, index: number) => (
+              <div className="flex gap-1" {...guideFirst(index, "master-actions")}>
                 <Tooltip title="Edit">
                   <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(masterSubKategori)} />
                 </Tooltip>
@@ -57,19 +59,43 @@ export function MasterSubKategoriPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Sub Kategori</h1>
-        {isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
-      </div>
-
-      <Select
-        className="mb-4 w-full max-w-xs"
-        allowClear
-        placeholder="Filter berdasarkan kategori"
-        options={kategoriOptions}
-        value={filterKategoriId}
-        onChange={handleFilterKategoriChange}
+      <PageHeader
+        title="Sub Kategori"
+        subtitle="Pengelompokan yang lebih rinci di bawah kategori."
+        guide={[
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-add",
+                  title: "Tambah sub kategori",
+                  description: "Setiap sub kategori berada di bawah satu kategori induk.",
+                },
+              ]
+            : []),
+          { target: "master-filter", title: "Saring per kategori", description: "Pilih kategori untuk melihat sub kategori di bawahnya saja." },
+          ...(isAdmin
+            ? [
+                {
+                  target: "master-actions",
+                  title: "Ubah atau hapus",
+                  description: "Ubah nama, ikon, atau kategori induknya, atau hapus sub kategori.",
+                },
+              ]
+            : []),
+        ]}
+        actions={isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="master-add" />}
       />
+
+      <div data-guide="master-filter">
+        <Select
+          className="mb-4 w-full max-w-xs"
+          allowClear
+          placeholder="Filter berdasarkan kategori"
+          options={kategoriOptions}
+          value={filterKategoriId}
+          onChange={handleFilterKategoriChange}
+        />
+      </div>
 
       <Table
         rowKey="id"

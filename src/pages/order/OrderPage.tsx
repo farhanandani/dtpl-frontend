@@ -6,6 +6,7 @@ import { ReceiveOrderModal } from "./ReceiveOrderModal";
 import { ORDER_VIEW_STATUSES, type Order, type OrderStatus, type OrderView } from "../../service/order/model";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
 import { formatConversion, formatDate, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
@@ -61,14 +62,35 @@ export function OrderPage() {
   const needsAction = asTengkulak ? (counts?.menunggu ?? 0) : isAkuntan ? (counts?.dikirim ?? 0) : 0;
   const viewTotal = (target: OrderView) => ORDER_VIEW_STATUSES[target].reduce((sum, s) => sum + (counts?.[s] ?? 0), 0);
 
-  const subtitle = asTengkulak
-    ? "Terima atau tolak pesanan, lalu perbarui status menjadi diproses dan dikirim. Dapur yang menandai selesai."
-    : isKepala
-      ? "Pantau status pesanan dapur Anda."
-      : "Pantau status pesanan. Konfirmasi saat barang sudah diterima.";
+  const subtitle = asTengkulak ? "Pesanan dari dapur untuk produk Anda." : "Pesanan dapur Anda ke tengkulak.";
 
-  const renderActions = (order: Order) => (
-    <div className="flex flex-wrap gap-1">
+  const guide = [
+    {
+      target: "order-tabs",
+      title: asTengkulak ? "Pesanan masuk dan riwayat" : "Pesanan aktif dan riwayat",
+      description: asTengkulak
+        ? "Pesanan Masuk berisi pesanan yang masih berjalan. Riwayat Penjualan berisi pesanan yang selesai atau ditolak, beserta total penjualan."
+        : "Pesanan Aktif berisi pesanan yang masih berjalan. Riwayat Pesanan berisi pesanan yang selesai atau ditolak.",
+    },
+    { target: "order-status", title: "Saring status", description: "Tampilkan pesanan per status. Angka di tiap tombol adalah jumlah pesanannya." },
+    asTengkulak
+      ? {
+          target: "order-actions",
+          title: "Memproses pesanan",
+          description: "Terima atau tolak pesanan baru (penolakan wajib disertai alasan), lalu klik Tandai dikirim saat barang berangkat.",
+        }
+      : isAkuntan
+        ? {
+            target: "order-actions",
+            title: "Konfirmasi penerimaan",
+            description: "Saat barang tiba, klik Konfirmasi diterima lalu isi jumlah yang diterima dan kondisinya.",
+          }
+        : { target: "order-actions", title: "Detail pesanan", description: "Kepala Dapur dapat melihat pesanan, tetapi tidak mengubahnya." },
+    { target: "order-actions", title: "Riwayat status", description: "Tombol Detail menampilkan setiap perubahan status beserta waktu dan pelakunya." },
+  ];
+
+  const renderActions = (order: Order, index: number) => (
+    <div className="flex flex-wrap gap-1" {...guideFirst(index, "order-actions")}>
       <Button size="small" onClick={() => setDetailOrder(order)}>
         Detail
       </Button>
@@ -132,29 +154,31 @@ export function OrderPage() {
           },
         ]
       : []),
-    { title: "Aksi", fixed: "right", render: (_, order) => renderActions(order) },
+    { title: "Aksi", fixed: "right", render: (_, order, index) => renderActions(order, index) },
   ];
 
   return (
     <div>
-      <PageHeader title={asTengkulak ? "Pesanan Masuk" : "Pesanan Saya"} subtitle={subtitle} actions={isKepala && <ReadOnlyBadge />} />
+      <PageHeader title={asTengkulak ? "Pesanan Masuk" : "Pesanan Saya"} subtitle={subtitle} actions={isKepala && <ReadOnlyBadge />} guide={guide} />
 
-      <Tabs
-        activeKey={view}
-        onChange={(key) => changeView(key as OrderView)}
-        items={[
-          {
-            key: "aktif",
-            label: (
-              <span className="inline-flex items-center gap-2">
-                {asTengkulak ? "Pesanan Masuk" : "Pesanan Aktif"}
-                <Badge count={needsAction} size="small" />
-              </span>
-            ),
-          },
-          { key: "riwayat", label: asTengkulak ? "Riwayat Penjualan" : "Riwayat Pesanan" },
-        ]}
-      />
+      <div data-guide="order-tabs">
+        <Tabs
+          activeKey={view}
+          onChange={(key) => changeView(key as OrderView)}
+          items={[
+            {
+              key: "aktif",
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  {asTengkulak ? "Pesanan Masuk" : "Pesanan Aktif"}
+                  <Badge count={needsAction} size="small" />
+                </span>
+              ),
+            },
+            { key: "riwayat", label: asTengkulak ? "Riwayat Penjualan" : "Riwayat Pesanan" },
+          ]}
+        />
+      </div>
 
       {view === "riwayat" && (
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -164,15 +188,17 @@ export function OrderPage() {
         </div>
       )}
 
-      <Segmented<OrderStatus | "semua">
-        className="mb-3 max-w-full overflow-x-auto"
-        value={status ?? "semua"}
-        onChange={(value) => changeStatus(value === "semua" ? undefined : value)}
-        options={[
-          { value: "semua", label: `Semua (${formatNumber(viewTotal(view))})` },
-          ...ORDER_VIEW_STATUSES[view].map((s) => ({ value: s, label: `${ORDER_STATUS_LABEL[s]} (${formatNumber(counts?.[s] ?? 0)})` })),
-        ]}
-      />
+      <div data-guide="order-status">
+        <Segmented<OrderStatus | "semua">
+          className="mb-3 max-w-full overflow-x-auto"
+          value={status ?? "semua"}
+          onChange={(value) => changeStatus(value === "semua" ? undefined : value)}
+          options={[
+            { value: "semua", label: `Semua (${formatNumber(viewTotal(view))})` },
+            ...ORDER_VIEW_STATUSES[view].map((s) => ({ value: s, label: `${ORDER_STATUS_LABEL[s]} (${formatNumber(counts?.[s] ?? 0)})` })),
+          ]}
+        />
+      </div>
 
       <Table
         rowKey="id"

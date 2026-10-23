@@ -6,6 +6,7 @@ import { MAX_PRODUCT_PHOTO_BYTES, MAX_PRODUCT_PHOTOS, type Product } from "../..
 import { useMessage } from "../../hooks/useMessage";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ProductThumb } from "../../components/ProductThumb";
 import { CatalogStockModal } from "../../components/stock/CatalogStockModal";
 import { StockStatusTag } from "../../components/stock/StockStatusTag";
@@ -55,7 +56,7 @@ export function ProductPage() {
   const columns: TableColumnsType<Product> = [
     {
       title: "Produk",
-      render: (_, product) => (
+      render: (_, product, index) => (
         <div className="flex items-center gap-2.5">
           <ProductThumb product={product} />
           <div>
@@ -63,6 +64,7 @@ export function ProductPage() {
             <Tooltip title="Ubah produk">
               <button
                 type="button"
+                {...guideFirst(index, "product-name")}
                 onClick={() => openEditModal(product)}
                 className="cursor-pointer rounded text-left font-bold text-slate-900 hover:text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
               >
@@ -98,8 +100,8 @@ export function ProductPage() {
     },
     {
       title: "Tampil di katalog",
-      render: (_, product) => (
-        <div className="flex items-center gap-3">
+      render: (_, product, index) => (
+        <div className="flex items-center gap-3" {...guideFirst(index, "product-catalog")}>
           <Tooltip title={product.isVisible ? "Sembunyikan dari katalog dapur" : "Tampilkan di katalog dapur"}>
             <Switch
               checked={product.isVisible}
@@ -125,7 +127,17 @@ export function ProductPage() {
       <PageHeader
         title="Produk Saya"
         subtitle="Daftar produk yang Anda jual ke dapur."
-        actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
+        actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="product-add" />}
+        guide={[
+          { target: "product-add", title: "Tambah produk", description: "Isi nama, kategori, satuan, harga, dan stok awal. Foto boleh dilewati." },
+          { target: "product-name", title: "Ubah produk", description: "Klik nama produk untuk mengubah data atau fotonya. Stok tidak diubah di sini." },
+          {
+            target: "product-catalog",
+            title: "Tampil di katalog",
+            description: "Switch menampilkan atau menyembunyikan produk dari katalog dapur. Tombol di sebelahnya mengatur berapa banyak stok yang boleh dipesan.",
+          },
+          { title: "Menambah stok", description: "Stok dari hasil panen ditambahkan lewat menu Stok Produk." },
+        ]}
       />
 
       <Table

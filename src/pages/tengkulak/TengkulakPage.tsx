@@ -6,6 +6,7 @@ import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak } from "../../servic
 import { useRole } from "../../hooks/useRole";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 
 const digitsOnly = (value?: string) => (value ?? "").replace(/\D/g, "");
@@ -36,8 +37,8 @@ export function TengkulakPage() {
   const columns: TableColumnsType<Tengkulak> = [
     {
       title: "Nama",
-      render: (_, tengkulak) => (
-        <span>
+      render: (_, tengkulak, index) => (
+        <span {...guideFirst(index, "tengkulak-row")}>
           {tengkulak.name}{" "}
           {tengkulak.hasAccount && (
             <Tooltip title="Punya akun login">
@@ -56,9 +57,9 @@ export function TengkulakPage() {
       title: "Aksi",
       fixed: "right",
       width: 70,
-      render: (_, tengkulak) => (
+      render: (_, tengkulak, index) => (
         <Tooltip title="Detail">
-          <Button size="small" icon={<EyeOutlined />} onClick={() => setDetail(tengkulak)} />
+          <Button size="small" icon={<EyeOutlined />} onClick={() => setDetail(tengkulak)} {...guideFirst(index, "tengkulak-detail")} />
         </Tooltip>
       ),
     },
@@ -72,13 +73,30 @@ export function TengkulakPage() {
         title="Tengkulak"
         subtitle={
           <span>
-            Daftar tengkulak penyedia untuk <b>{myKitchen?.name}</b>.
+            Tengkulak yang memasok <b>{myKitchen?.name}</b>.
           </span>
         }
+        guide={[
+          ...(isAkuntan
+            ? [
+                {
+                  target: "tengkulak-add",
+                  title: "Tambah tengkulak",
+                  description: "Isi nomor HP lebih dulu. Kalau tengkulak sudah terdaftar di dapur lain, cukup hubungkan ke dapur Anda tanpa mengisi ulang data.",
+                },
+              ]
+            : []),
+          {
+            target: "tengkulak-row",
+            title: "Daftar tengkulak",
+            description: "Tengkulak di sini dapat menerima pesanan dari dapur Anda. Label akun aktif berarti tengkulak sudah bisa login.",
+          },
+          { target: "tengkulak-detail", title: "Detail", description: "Lihat kontak, alamat, dan jumlah produknya di katalog." },
+        ]}
         actions={
           <>
             {isKepala && <ReadOnlyBadge />}
-            {isAkuntan && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
+            {isAkuntan && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="tengkulak-add" />}
           </>
         }
       />

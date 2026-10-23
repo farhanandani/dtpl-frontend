@@ -8,6 +8,7 @@ import type { Kitchen } from "../../service/kitchen/model";
 import type { Role } from "../../store/useAuthStore";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
+import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { PASSWORD_MESSAGE, PASSWORD_PATTERN, ROLE_COLOR, ROLE_LABEL } from "../../lib/labels";
 
@@ -138,7 +139,7 @@ export function UserPage() {
     resendActivation,
     isSaving,
   } = useForm();
-  const { user: me, isAdmin, isAkuntan, isKepala, myKitchen } = useRole();
+  const { user: me, isAdmin, isKepala, myKitchen } = useRole();
   const { modal } = App.useApp();
 
   const confirmDelete = (user: User) => {
@@ -157,16 +158,43 @@ export function UserPage() {
   const roleOptions = roleChoices.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
 
   const subtitle = isAdmin ? (
-    "Seluruh pengguna. Dapur wajib dipilih saat membuat akun, kecuali untuk Kepala Dapur (boleh ditugaskan belakangan). Akun baru menerima link aktivasi lewat email."
-  ) : isAkuntan ? (
-    <span>
-      Pengguna di <b>{myKitchen?.name}</b>. Akun baru otomatis ditugaskan ke dapur Anda.
-    </span>
+    "Akun semua pengguna PanenHub."
   ) : (
     <span>
-      Pengguna di <b>{myKitchen?.name}</b>.
+      Akun pengguna di <b>{myKitchen?.name}</b>.
     </span>
   );
+
+  const guide = [
+    ...(canWrite
+      ? [
+          {
+            target: "user-add",
+            title: "Tambah akun",
+            description: isAdmin
+              ? "Pemilik akun menerima link aktivasi lewat email dan membuat password sendiri. Dapur boleh dikosongkan lalu ditugaskan kemudian."
+              : "Akun baru otomatis masuk dapur Anda. Pemilik akun menerima link aktivasi lewat email dan membuat password sendiri.",
+          },
+        ]
+      : []),
+    { target: "user-filter", title: "Cari akun", description: "Cari lewat nama atau email, atau saring per role." },
+    {
+      target: "user-status",
+      title: "Status akun",
+      description: "Menunggu aktivasi berarti pemilik akun belum membuka link aktivasinya." + (canWrite ? " Link bisa dikirim ulang lewat ikon amplop di kolom Aksi." : ""),
+    },
+    ...(canWrite
+      ? [
+          {
+            target: "user-actions",
+            title: "Kelola akun",
+            description: isAdmin
+              ? "Ubah data, penugasan dapur, atau hapus akun. Kepala Dapur tidak dapat dipindah dapur, Akuntan Dapur bisa."
+              : "Ubah data akun di dapur Anda. Menghapus akun dan memindah dapur dilakukan Superadmin.",
+          },
+        ]
+      : []),
+  ];
 
   const columns: TableColumnsType<User> = [
     {
@@ -203,7 +231,11 @@ export function UserPage() {
     {
       title: <ColumnTitle>Status</ColumnTitle>,
       dataIndex: "status",
-      render: (status: User["status"]) => (status === "menunggu_aktivasi" ? <Tag color="orange">Menunggu aktivasi</Tag> : <Tag color="green">Aktif</Tag>),
+      render: (status: User["status"], _: User, index: number) => (
+        <span {...guideFirst(index, "user-status")}>
+          {status === "menunggu_aktivasi" ? <Tag color="orange">Menunggu aktivasi</Tag> : <Tag color="green">Aktif</Tag>}
+        </span>
+      ),
     },
     ...(canWrite
       ? [
@@ -211,8 +243,8 @@ export function UserPage() {
             title: <ColumnTitle>Aksi</ColumnTitle>,
             fixed: "right" as const,
             width: 120,
-            render: (_: unknown, user: User) => (
-              <div className="flex gap-1">
+            render: (_: unknown, user: User, index: number) => (
+              <div className="flex gap-1" {...guideFirst(index, "user-actions")}>
                 {user.status === "menunggu_aktivasi" && (
                   <Tooltip title="Kirim ulang link aktivasi">
                     <Button
@@ -244,11 +276,12 @@ export function UserPage() {
       <PageHeader
         title="User Management"
         subtitle={subtitle}
+        guide={guide}
         actions={
           <>
             {isKepala && <ReadOnlyBadge />}
             {canWrite && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} data-guide="user-add">
                 Tambah User
               </Button>
             )}
@@ -256,7 +289,7 @@ export function UserPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-2.5">
+      <div className="mb-4 flex flex-wrap gap-2.5" data-guide="user-filter">
         <Input
           className="max-w-xs"
           allowClear
