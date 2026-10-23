@@ -108,13 +108,6 @@ export function TengkulakPage() {
             </Descriptions.Item>
             <Descriptions.Item label="Email">{detail.email || "-"}</Descriptions.Item>
             <Descriptions.Item label="Akun login">{detail.hasAccount ? "Aktif" : "Belum ada"}</Descriptions.Item>
-            <Descriptions.Item label="Terhubung ke dapur">
-              <div className="flex flex-wrap gap-1">
-                {detail.kitchens.map((kitchen) => (
-                  <Tag key={kitchen.id}>{kitchen.name}</Tag>
-                ))}
-              </div>
-            </Descriptions.Item>
             <Descriptions.Item label="Produk di katalog">{detail.catalogProductCount} produk</Descriptions.Item>
           </Descriptions>
         )}
