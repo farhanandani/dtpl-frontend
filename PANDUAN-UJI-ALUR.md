@@ -10,7 +10,7 @@ Email dan password akun demo dibagikan lewat chat tim, tidak ditulis di repo. Ak
 
 | Peran | Nama | Dapur | Status |
 |---|---|---|---|
-| Superadmin | Superadmin Demo | - | Aktif |
+| Superadmin | Akun Superadmin yang sudah ada (milik Farhan) | - | Aktif |
 | Kepala Dapur | Budi Santoso | Dapur MBG Margonda | Aktif |
 | Akuntan Dapur | Dewi Lestari | Dapur MBG Margonda | Aktif |
 | Akuntan Dapur | Andi Pratama | Dapur MBG Margonda | Menunggu aktivasi |
@@ -43,7 +43,7 @@ Belum ada pesanan; semuanya dibuat saat pengujian.
 Format: **langkah** → hasil yang diharapkan.
 
 ### 1. Superadmin mengelola platform
-Login: Superadmin Demo · Kartu: SCM#42, SCM#43, SCM#44, SCM#48, SCM#47
+Login: Superadmin (akun Farhan) · Kartu: SCM#42, SCM#43, SCM#44, SCM#48, SCM#47
 
 - [ ] **Buka menu Dapur.** → Dapur MBG Margonda dan Dapur MBG Beji tampil lengkap dengan Kepala Dapurnya.
 - [ ] **Tambah dapur baru: isi nama, alamat, dan Kepala Dapur baru (nama + email).** → Dapur tersimpan, Kepala Dapur berstatus Menunggu aktivasi dan link aktivasi dikirim ke emailnya.
