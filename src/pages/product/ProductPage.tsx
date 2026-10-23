@@ -124,7 +124,7 @@ export function ProductPage() {
     <div>
       <PageHeader
         title="Produk Saya"
-        subtitle="Klik nama produk untuk mengubahnya, dan tombol jumlah untuk mengatur berapa banyak yang ditawarkan di katalog dapur. Tambah stok lewat menu Stok Produk."
+        subtitle="Daftar produk yang Anda jual ke dapur."
         actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
       />
 
