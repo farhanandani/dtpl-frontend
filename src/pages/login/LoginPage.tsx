@@ -6,7 +6,7 @@ import { useLogin } from "../../react-query/useAuth";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useMessage } from "../../hooks/useMessage";
 import type { LoginPayload } from "../../service/auth/model";
-import loginImage from "../../assets/login.png";
+import { LoginHero } from "./LoginHero";
 
 export function LoginPage() {
   const login = useLogin();
@@ -24,7 +24,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <div className="h-56 shrink-0 sm:h-72 lg:h-auto lg:w-[58%]">
-        <img src={loginImage} alt="Ilustrasi PanenHub" className="h-full w-full object-cover" />
+        <LoginHero />
       </div>
       <div className="relative -mt-6 flex w-full flex-1 items-start justify-center rounded-t-3xl bg-white px-6 pt-10 pb-16 shadow-[0_-12px_24px_-12px_rgba(0,0,0,0.08)] lg:mt-0 lg:w-[42%] lg:items-center lg:rounded-none lg:px-16 lg:py-6 lg:shadow-none">
         <div className="w-full max-w-md">
