@@ -11,13 +11,13 @@ Email dan password akun demo dibagikan lewat chat tim, tidak ditulis di repo. Ak
 | Peran | Nama | Dapur | Status |
 |---|---|---|---|
 | Superadmin | Akun Superadmin yang sudah ada (milik Farhan) | - | Aktif |
-| Kepala Dapur | Budi Santoso | Dapur MBG Margonda | Aktif |
-| Akuntan Dapur | Dewi Lestari | Dapur MBG Margonda | Aktif |
-| Akuntan Dapur | Andi Pratama | Dapur MBG Margonda | Menunggu aktivasi |
-| Kepala Dapur | Sari Wulandari | Dapur MBG Beji | Aktif |
-| Akuntan Dapur | Rudi Hartono | Dapur MBG Beji | Aktif |
+| Kepala Dapur | Budi Santoso | Dapur Margonda | Aktif |
+| Akuntan Dapur | Dewi Lestari | Dapur Margonda | Aktif |
+| Akuntan Dapur | Andi Pratama | Dapur Margonda | Menunggu aktivasi |
+| Kepala Dapur | Sari Wulandari | Dapur Beji | Aktif |
+| Akuntan Dapur | Rudi Hartono | Dapur Beji | Aktif |
 | Tengkulak | Tani Makmur | Margonda dan Beji | Aktif |
-| Tengkulak | Kebun Segar Lembang | Dapur MBG Margonda | Aktif |
+| Tengkulak | Kebun Segar Lembang | Dapur Margonda | Aktif |
 
 Andi Pratama sengaja dibiarkan **Menunggu aktivasi** untuk menguji kirim ulang link aktivasi. Akun ini belum bisa login.
 
@@ -45,20 +45,20 @@ Format: **langkah** → hasil yang diharapkan.
 ### 1. Superadmin mengelola platform
 Login: Superadmin (akun Farhan) · Kartu: SCM#42, SCM#43, SCM#44, SCM#48, SCM#47
 
-- [ ] **Buka menu Dapur.** → Dapur MBG Margonda dan Dapur MBG Beji tampil lengkap dengan Kepala Dapurnya.
+- [ ] **Buka menu Dapur.** → Dapur Margonda dan Dapur Beji tampil lengkap dengan Kepala Dapurnya.
 - [ ] **Tambah dapur baru: isi nama, alamat, dan Kepala Dapur baru (nama + email).** → Dapur tersimpan, Kepala Dapur berstatus Menunggu aktivasi dan link aktivasi dikirim ke emailnya.
 - [ ] **Coba tambah dapur dengan email Kepala Dapur yang sudah dipakai (mis. email Kepala Dapur Beji).** → Ditolak karena email sudah terdaftar.
 - [ ] **Buka Master Data → Satuan, coba ubah jenis satuan Ikat menjadi baku.** → Jenis satuan terkunci karena sudah dipakai produk.
-- [ ] **Buka User Management, ubah dapur Rudi Hartono (Akuntan) ke Dapur MBG Margonda, lalu kembalikan ke Beji.** → Akuntan Dapur bisa dipindah dapur.
-- [ ] **Coba ubah dapur Budi Santoso (Kepala Dapur) ke Dapur MBG Beji.** → Ditolak: Kepala Dapur tidak dapat dipindah dapur.
+- [ ] **Buka User Management, ubah dapur Rudi Hartono (Akuntan) ke Dapur Margonda, lalu kembalikan ke Beji.** → Akuntan Dapur bisa dipindah dapur.
+- [ ] **Coba ubah dapur Budi Santoso (Kepala Dapur) ke Dapur Beji.** → Ditolak: Kepala Dapur tidak dapat dipindah dapur.
 - [ ] **Perhatikan menu di sidebar.** → Tidak ada menu Pesanan maupun Katalog; Superadmin tidak bisa melihat transaksi.
 
 ### 2. Akuntan Dapur mengelola akun dapurnya
 Login: Dewi Lestari (Akuntan Dapur Margonda) · Kartu: SCM#45, SCM#43
 
-- [ ] **Buka User Management.** → Hanya akun di Dapur MBG Margonda yang tampil.
+- [ ] **Buka User Management.** → Hanya akun di Dapur Margonda yang tampil.
 - [ ] **Klik kirim ulang aktivasi untuk Andi Pratama.** → Link aktivasi baru terkirim.
-- [ ] **Tambah akun Akuntan Dapur baru.** → Akun otomatis masuk Dapur MBG Margonda dan berstatus Menunggu aktivasi.
+- [ ] **Tambah akun Akuntan Dapur baru.** → Akun otomatis masuk Dapur Margonda dan berstatus Menunggu aktivasi.
 - [ ] **Cari tombol hapus akun atau pilihan dapur.** → Tidak tersedia; hapus akun dan pindah dapur khusus Superadmin.
 - [ ] **Buka menu Tengkulak.** → Tani Makmur dan Kebun Segar Lembang tampil.
 
@@ -91,7 +91,7 @@ Login: Dewi Lestari (Akuntan Dapur Margonda) · Kartu: SCM#36, SCM#12, SCM#14, S
 ### 6. Tengkulak memproses pesanan
 Login: Tani Makmur · Kartu: SCM#15, SCM#10
 
-- [ ] **Buka Pesanan Masuk.** → Ada badge pesanan baru. Pesanan Bayam dari Dapur MBG Margonda berstatus Menunggu Konfirmasi.
+- [ ] **Buka Pesanan Masuk.** → Ada badge pesanan baru. Pesanan Bayam dari Dapur Margonda berstatus Menunggu Konfirmasi.
 - [ ] **Terima pesanan, lalu klik Tandai dikirim.** → Status berubah menjadi Diproses, lalu Dikirim.
 - [ ] **Buka Stok Produk → riwayat Bayam Hijau.** → Tercatat "Pesanan −20" lengkap dengan nomor pesanan dan nama dapur.
 
@@ -113,7 +113,7 @@ Login: Dewi Lestari (Akuntan Dapur Margonda) · Kartu: SCM#39, SCM#16
 ### 9. Privasi antar dapur dan tengkulak
 Kartu: SCM#16, SCM#47
 
-- [ ] **Login sebagai Rudi Hartono (Akuntan Dapur Beji), buka Pesanan Saya.** → Pesanan Dapur MBG Margonda tidak terlihat.
+- [ ] **Login sebagai Rudi Hartono (Akuntan Dapur Beji), buka Pesanan Saya.** → Pesanan Dapur Margonda tidak terlihat.
 - [ ] **Login sebagai Kebun Segar Lembang, buka Pesanan Masuk.** → Pesanan Bayam milik Tani Makmur tidak terlihat.
 - [ ] **Login sebagai Tani Makmur, buka tab Riwayat Penjualan.** → Pesanan Bayam tampil, total penjualan Rp70.000, dan ketidaksesuaian dari dapur ikut terlihat.
 
