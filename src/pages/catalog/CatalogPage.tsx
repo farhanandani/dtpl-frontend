@@ -25,11 +25,16 @@ function ProductCard({ product, canOrder, onOpen }: ProductCardProps) {
   const soldOut = product.stock <= 0;
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:-translate-y-px hover:shadow-lg">
-      <div className="grid h-28 place-items-center bg-gradient-to-br from-green-50 to-yellow-50 text-5xl">
+      <div className="grid h-28 shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-green-50 to-yellow-50 text-5xl">
         {product.photos[0] ? (
           // Klik untuk memperbesar; foto lain produk ini bisa digeser di pratinjau.
+          // Tinggi foto dikunci 112px (h-28) supaya foto besar tidak menutupi harga & stok.
           <Image.PreviewGroup items={product.photos.map((photo) => photo.url)}>
-            <Image src={product.photos[0].url} alt={product.name} classNames={{ root: "!block h-full w-full", image: "h-full w-full object-cover" }} />
+            <Image
+              src={product.photos[0].url}
+              alt={product.name}
+              classNames={{ root: "!block !h-28 !w-full", image: "!h-28 !w-full object-cover" }}
+            />
           </Image.PreviewGroup>
         ) : (
           product.masterKategoriIcon
