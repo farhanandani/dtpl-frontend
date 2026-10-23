@@ -35,7 +35,6 @@ export function useForm() {
   const [photos, setPhotos] = useState<UploadFile[]>([]);
   const [form] = Form.useForm<ProductFormValues>();
 
-  const [stockProduct, setStockProduct] = useState<Product | null>(null);
   const [catalogProduct, setCatalogProduct] = useState<Product | null>(null);
 
   const satuanList = satuanQuery.data?.items ?? [];
@@ -130,9 +129,6 @@ export function useForm() {
     isSaving: createProduct.isPending || updateProduct.isPending,
     handleVisibilityChange,
     isTogglingId: setVisibility.isPending ? setVisibility.variables?.id : undefined,
-    stockProduct,
-    openStockModal: setStockProduct,
-    closeStockModal: () => setStockProduct(null),
     catalogProduct,
     openCatalogModal: setCatalogProduct,
     closeCatalogModal: () => setCatalogProduct(null),

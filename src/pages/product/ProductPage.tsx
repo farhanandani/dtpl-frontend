@@ -7,7 +7,6 @@ import { useMessage } from "../../hooks/useMessage";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
 import { ProductThumb } from "../../components/ProductThumb";
-import { AddStockModal } from "../../components/stock/AddStockModal";
 import { CatalogStockModal } from "../../components/stock/CatalogStockModal";
 import { StockStatusTag } from "../../components/stock/StockStatusTag";
 import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
@@ -32,9 +31,6 @@ export function ProductPage() {
     isSaving,
     handleVisibilityChange,
     isTogglingId,
-    stockProduct,
-    openStockModal,
-    closeStockModal,
     catalogProduct,
     openCatalogModal,
     closeCatalogModal,
@@ -63,7 +59,17 @@ export function ProductPage() {
         <div className="flex items-center gap-2.5">
           <ProductThumb product={product} />
           <div>
-            <b>{product.name}</b>
+            {/* Nama produk sekaligus tombol untuk membuka form ubah produk. */}
+            <Tooltip title="Ubah produk">
+              <button
+                type="button"
+                onClick={() => openEditModal(product)}
+                className="cursor-pointer rounded text-left font-bold text-slate-900 hover:text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
+              >
+                {product.name}
+                <EditOutlined className="ml-1.5 text-xs text-gray-400" />
+              </button>
+            </Tooltip>
             <div className="text-xs text-gray-500">{product.description}</div>
           </div>
         </div>
@@ -110,20 +116,6 @@ export function ProductPage() {
         </div>
       ),
     },
-    {
-      title: "Aksi",
-      fixed: "right",
-      render: (_, product) => (
-        <div className="flex gap-1">
-          <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(product)}>
-            Ubah
-          </Button>
-          <Button size="small" icon={<PlusOutlined />} onClick={() => openStockModal(product)}>
-            Stok
-          </Button>
-        </div>
-      ),
-    },
   ];
 
   const twoColumns = isMobile ? "grid grid-cols-1" : "grid grid-cols-2 gap-x-3.5";
@@ -132,7 +124,7 @@ export function ProductPage() {
     <div>
       <PageHeader
         title="Produk Saya"
-        subtitle="Produk yang diaktifkan muncul di katalog dapur. Klik tombol jumlah di kolom Tampil di katalog untuk mengatur berapa banyak stok yang dijual ke dapur."
+        subtitle="Klik nama produk untuk mengubahnya, dan tombol jumlah untuk mengatur berapa banyak yang ditawarkan di katalog dapur. Tambah stok lewat menu Stok Produk."
         actions={<Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} />}
       />
 
@@ -238,7 +230,6 @@ export function ProductPage() {
         </Form>
       </Modal>
 
-      <AddStockModal product={stockProduct} onClose={closeStockModal} />
       <CatalogStockModal product={catalogProduct} onClose={closeCatalogModal} />
     </div>
   );
