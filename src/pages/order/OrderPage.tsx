@@ -1,12 +1,13 @@
 import { CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
-import { Badge, Button, Descriptions, Divider, Form, Input, Modal, Popconfirm, Segmented, Spin, Table, Tabs, Tag, Timeline } from "antd";
+import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Table, Tabs, Tag, Timeline } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
+import { ReceiveOrderModal } from "./ReceiveOrderModal";
 import { ORDER_VIEW_STATUSES, type Order, type OrderStatus, type OrderView } from "../../service/order/model";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
-import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL } from "../../lib/labels";
+import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
 import { formatConversion, formatDate, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
@@ -37,8 +38,10 @@ export function OrderPage() {
     isLoadingDetail,
     acceptOrder,
     shipOrder,
-    completeOrder,
     busyId,
+    receivingOrder,
+    openReceiveModal,
+    closeReceiveModal,
     rejectingOrder,
     rejectForm,
     openRejectModal,
@@ -85,20 +88,9 @@ export function OrderPage() {
         </Button>
       )}
       {isAkuntan && order.status === "dikirim" && (
-        <Popconfirm
-          title="Konfirmasi penerimaan"
-          description={
-            <span>
-              Pesanan <b>{order.orderNumber}</b> sudah diterima? Status akan menjadi <b>Selesai</b>.
-            </span>
-          }
-          okText="Ya, sudah diterima"
-          onConfirm={() => completeOrder.mutate(order.id)}
-        >
-          <Button size="small" color="green" variant="solid" icon={<CheckCircleOutlined />} loading={busyId === order.id}>
-            Konfirmasi diterima
-          </Button>
-        </Popconfirm>
+        <Button size="small" color="green" variant="solid" icon={<CheckCircleOutlined />} onClick={() => openReceiveModal(order)}>
+          Konfirmasi diterima
+        </Button>
       )}
     </div>
   );
@@ -121,7 +113,15 @@ export function OrderPage() {
     },
     { title: "Total", dataIndex: "totalPrice", align: "right", render: (totalPrice: number) => formatRupiah(totalPrice) },
     { title: "Tgl. Kirim", dataIndex: "deliveryDate", render: (deliveryDate: string) => formatDate(deliveryDate) },
-    { title: "Status", dataIndex: "status", render: (status: Order["status"]) => <StatusTag status={status} /> },
+    {
+      title: "Status",
+      render: (_, order) => (
+        <>
+          <StatusTag status={order.status} />
+          {order.receiptCondition === "tidak_sesuai" && <Tag color="volcano">Tidak sesuai</Tag>}
+        </>
+      ),
+    },
     ...(view === "riwayat"
       ? [
           {
@@ -228,6 +228,29 @@ export function OrderPage() {
               )}
             </Descriptions>
 
+            {shownOrder.receiptCondition && (
+              <Alert
+                className="mt-3"
+                type={shownOrder.receiptCondition === "sesuai" ? "success" : "warning"}
+                showIcon
+                title={`Penerimaan: ${RECEIPT_CONDITION_LABEL[shownOrder.receiptCondition]}`}
+                description={
+                  <>
+                    <div>
+                      Diterima {formatNumber(shownOrder.receivedQuantity ?? 0)} dari {formatNumber(shownOrder.quantity)} {shownOrder.satuanSymbol}
+                      {shownOrder.receivedQuantity != null && shownOrder.receivedQuantity < shownOrder.quantity && (
+                        <span className="font-semibold">
+                          {" "}
+                          (kurang {formatNumber(shownOrder.quantity - shownOrder.receivedQuantity)} {shownOrder.satuanSymbol})
+                        </span>
+                      )}
+                    </div>
+                    {shownOrder.receiptNote && <div>Catatan: {shownOrder.receiptNote}</div>}
+                  </>
+                }
+              />
+            )}
+
             <Divider className="my-3" />
             <div className="mb-2 font-semibold">Riwayat status</div>
             <Spin spinning={isLoadingDetail}>
@@ -251,6 +274,8 @@ export function OrderPage() {
           </>
         )}
       </Modal>
+
+      <ReceiveOrderModal order={receivingOrder} onClose={closeReceiveModal} />
 
       <Modal
         title={`Tolak pesanan ${rejectingOrder?.orderNumber ?? ""}`}

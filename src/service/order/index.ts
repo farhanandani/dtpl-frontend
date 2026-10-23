@@ -1,11 +1,13 @@
 import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
 import {
+  completeOrderPayloadSchema,
   createOrderPayloadSchema,
   orderDetailSchema,
   orderSchema,
   paginatedOrdersSchema,
   rejectOrderPayloadSchema,
+  type CompleteOrderPayload,
   type CreateOrderPayload,
   type Order,
   type OrderDetail,
@@ -49,8 +51,9 @@ export const orderService = {
     return orderSchema.parse(response.data.data);
   },
 
-  async complete(id: string): Promise<Order> {
-    const response = await api.patch<ApiSuccess<Order>>(`/orders/${id}/complete`);
+  async complete(id: string, payload: CompleteOrderPayload): Promise<Order> {
+    const validPayload = completeOrderPayloadSchema.parse(payload);
+    const response = await api.patch<ApiSuccess<Order>>(`/orders/${id}/complete`, validPayload);
     return orderSchema.parse(response.data.data);
   },
 };

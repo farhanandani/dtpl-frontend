@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form } from "antd";
-import { useAcceptOrder, useCompleteOrder, useOrderDetail, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
+import { useAcceptOrder, useOrderDetail, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
 import type { Order, OrderStatus, OrderView } from "../../service/order/model";
 
 export interface RejectFormValues {
@@ -16,7 +16,6 @@ export function useForm() {
   const acceptOrder = useAcceptOrder();
   const rejectOrder = useRejectOrder();
   const shipOrder = useShipOrder();
-  const completeOrder = useCompleteOrder();
 
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   // Detail + riwayat status diambil terpisah; sementara memuat, tampilkan data dari daftar.
@@ -50,7 +49,10 @@ export function useForm() {
   };
 
   // Id pesanan yang tombol aksinya sedang loading.
-  const busyId = [acceptOrder, shipOrder, completeOrder].find((mutation) => mutation.isPending)?.variables;
+  const busyId = [acceptOrder, shipOrder].find((mutation) => mutation.isPending)?.variables;
+
+  // Pesanan yang sedang dikonfirmasi penerimaannya oleh dapur.
+  const [receivingOrder, setReceivingOrder] = useState<Order | null>(null);
 
   return {
     page,
@@ -66,8 +68,10 @@ export function useForm() {
     isLoadingDetail: detailQuery.isLoading,
     acceptOrder,
     shipOrder,
-    completeOrder,
     busyId,
+    receivingOrder,
+    openReceiveModal: setReceivingOrder,
+    closeReceiveModal: () => setReceivingOrder(null),
     rejectingOrder,
     rejectForm,
     openRejectModal,

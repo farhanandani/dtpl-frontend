@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { orderService } from "../service/order";
-import type { CreateOrderPayload, OrderListParams } from "../service/order/model";
+import type { CompleteOrderPayload, CreateOrderPayload, OrderListParams } from "../service/order/model";
 import { useApiMutation, useApiQuery } from "./useHook";
 
 const ordersKey = (params: OrderListParams) => ["orders", params] as const;
@@ -51,7 +51,7 @@ export function useShipOrder() {
 
 export function useCompleteOrder() {
   const queryClient = useQueryClient();
-  return useApiMutation((id: string) => orderService.complete(id), {
+  return useApiMutation(({ id, ...payload }: { id: string } & CompleteOrderPayload) => orderService.complete(id, payload), {
     successMessage: "Pesanan selesai",
     onSuccess: () => invalidateOrdersAndProducts(queryClient),
   });

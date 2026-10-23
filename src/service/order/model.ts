@@ -3,6 +3,9 @@ import { z } from "zod";
 export const orderStatusSchema = z.enum(["menunggu", "diproses", "dikirim", "selesai", "ditolak"]);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
+export const receiptConditionSchema = z.enum(["sesuai", "tidak_sesuai"]);
+export type ReceiptCondition = z.infer<typeof receiptConditionSchema>;
+
 // aktif: masih berjalan. riwayat: sudah selesai atau ditolak.
 export type OrderView = "aktif" | "riwayat";
 export const ORDER_VIEW_STATUSES: Record<OrderView, OrderStatus[]> = {
@@ -31,6 +34,10 @@ export const orderSchema = z.object({
   deliveryDate: z.string(),
   note: z.string().nullable().optional(),
   rejectionReason: z.string().nullable().optional(),
+  // Diisi dapur saat konfirmasi penerimaan; null sebelum selesai.
+  receivedQuantity: z.number().nullable().optional(),
+  receiptCondition: receiptConditionSchema.nullable().optional(),
+  receiptNote: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -61,6 +68,14 @@ export const createOrderPayloadSchema = z.object({
   note: z.string().optional(),
 });
 export type CreateOrderPayload = z.infer<typeof createOrderPayloadSchema>;
+
+export const completeOrderPayloadSchema = z.object({
+  receivedQuantity: z.number().int().min(0),
+  condition: receiptConditionSchema,
+  // Wajib kalau tidak sesuai.
+  note: z.string().max(1000).optional(),
+});
+export type CompleteOrderPayload = z.infer<typeof completeOrderPayloadSchema>;
 
 export const rejectOrderPayloadSchema = z.object({
   reason: z.string().trim().min(1).max(500),

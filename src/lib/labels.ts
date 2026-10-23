@@ -25,6 +25,11 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   ditolak: "Ditolak",
 };
 
+export const RECEIPT_CONDITION_LABEL: Record<"sesuai" | "tidak_sesuai", string> = {
+  sesuai: "Sesuai",
+  tidak_sesuai: "Tidak sesuai",
+};
+
 export const ORDER_STATUS_COLOR: Record<OrderStatus, string> = {
   menunggu: "orange",
   diproses: "blue",
