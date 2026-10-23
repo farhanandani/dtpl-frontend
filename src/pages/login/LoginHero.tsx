@@ -40,7 +40,7 @@ export function LoginHero() {
 
       <div className="pointer-events-none absolute bottom-8 left-10 max-w-sm">
         <div className="text-xs font-bold tracking-[0.14em] text-emerald-700 uppercase">PanenHub</div>
-        <p className="mt-1 text-lg leading-snug font-semibold text-slate-700">Dari tengkulak ke dapur MBG, setiap pengiriman tercatat.</p>
+        <p className="mt-1 text-lg leading-snug font-semibold text-slate-700">Dari tengkulak ke dapur, setiap pengiriman tercatat.</p>
       </div>
     </div>
   );
