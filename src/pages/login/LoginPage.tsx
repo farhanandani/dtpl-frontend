@@ -28,7 +28,7 @@ export function LoginPage() {
       </div>
       <div className="relative -mt-6 flex w-full flex-1 items-start justify-center rounded-t-3xl bg-white px-6 pt-10 pb-16 shadow-[0_-12px_24px_-12px_rgba(0,0,0,0.08)] lg:mt-0 lg:w-[42%] lg:items-center lg:rounded-none lg:px-16 lg:py-6 lg:shadow-none">
         <div className="w-full max-w-md">
-          <h1 className="mb-8 text-3xl font-extrabold tracking-tight text-slate-900">Login Akun</h1>
+          <h1 className="mb-8 text-3xl font-extrabold tracking-tight text-slate-900">Login Testingg Jenkinss</h1>
           <Form layout="vertical" onFinish={(values: LoginPayload) => login.mutate(values)}>
             <Form.Item name="email" label="Email Pengguna" rules={[{ required: true, type: "email" }]}>
               <Input
