@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { kitchenRefSchema, roleEntitySchema, roleSchema } from "../auth/model";
-import { userStatusSchema } from "../kitchen/model";
+import { userStatusSchema, type UserStatus } from "../kitchen/model";
 
 export const userSchema = z.object({
   id: z.string(),
@@ -35,6 +35,9 @@ export const updateUserPayloadSchema = z.object({
 });
 export type UpdateUserPayload = z.infer<typeof updateUserPayloadSchema>;
 
+// Akun yang masih menunggu aktivasi diaktifkan pemiliknya sendiri lewat link di email.
+export type ToggleableUserStatus = Extract<UserStatus, "aktif" | "nonaktif">;
+
 export const paginationMetaSchema = z.object({
   total: z.number(),
   page: z.number(),
@@ -54,4 +57,5 @@ export interface UserListParams {
   limit?: number;
   search?: string;
   role?: z.infer<typeof roleSchema>;
+  status?: UserStatus;
 }

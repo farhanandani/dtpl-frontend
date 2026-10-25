@@ -1,10 +1,19 @@
-import { DeleteOutlined, EditOutlined, ExclamationCircleFilled, MailOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  CheckCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  ExclamationCircleFilled,
+  MailOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  StopOutlined,
+} from "@ant-design/icons";
 import { Alert, App, Avatar, Button, Checkbox, Form, Input, Modal, Select, Table, Tag, Tooltip } from "antd";
 import type { FormInstance, TableColumnsType } from "antd";
 import type { ReactNode } from "react";
 import { useForm, type UserFormValues } from "./useForm";
 import type { User } from "../../service/user/model";
-import type { Kitchen } from "../../service/kitchen/model";
+import type { Kitchen, UserStatus } from "../../service/kitchen/model";
 import type { Role } from "../../store/useAuthStore";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
@@ -27,6 +36,18 @@ function getAvatarColor(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) hash = seed.charCodeAt(i) + ((hash << 5) - hash);
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+const STATUS_OPTIONS: { value: UserStatus; label: string }[] = [
+  { value: "aktif", label: "Aktif" },
+  { value: "menunggu_aktivasi", label: "Menunggu aktivasi" },
+  { value: "nonaktif", label: "Nonaktif" },
+];
+
+function StatusTag({ status }: { status: UserStatus }) {
+  if (status === "menunggu_aktivasi") return <Tag color="orange">Menunggu aktivasi</Tag>;
+  if (status === "nonaktif") return <Tag>Nonaktif</Tag>;
+  return <Tag color="green">Aktif</Tag>;
 }
 
 // Header kolom tabel ditulis kapital kecil + letter-spacing sesuai desain.
@@ -125,6 +146,8 @@ export function UserPage() {
     handleSearchChange,
     roleFilter,
     handleRoleFilterChange,
+    statusFilter,
+    handleStatusFilterChange,
     usersQuery,
     kitchens,
     canWrite,
@@ -137,6 +160,7 @@ export function UserPage() {
     handleSubmit,
     deleteUser,
     resendActivation,
+    toggleUserStatus,
     isSaving,
   } = useForm();
   const { user: me, isAdmin, isKepala, myKitchen } = useRole();
@@ -151,6 +175,21 @@ export function UserPage() {
       okType: "danger",
       cancelText: "Batal",
       onOk: () => deleteUser.mutateAsync(user.id),
+    });
+  };
+
+  const confirmToggleStatus = (user: User) => {
+    const deactivate = user.status !== "nonaktif";
+    modal.confirm({
+      title: deactivate ? "Nonaktifkan Akun" : "Aktifkan Akun",
+      icon: <ExclamationCircleFilled />,
+      content: deactivate
+        ? `${user.name} tidak akan bisa login, dan sesi yang sedang berjalan langsung diputus. Data akunnya tetap tersimpan dan bisa diaktifkan kembali kapan saja.`
+        : `${user.name} akan bisa login kembali dengan password lamanya.`,
+      okText: deactivate ? "Nonaktifkan" : "Aktifkan",
+      okType: deactivate ? "danger" : "primary",
+      cancelText: "Batal",
+      onOk: () => toggleUserStatus(user),
     });
   };
 
@@ -177,11 +216,13 @@ export function UserPage() {
           },
         ]
       : []),
-    { target: "user-filter", title: "Cari akun", description: "Cari lewat nama atau email, atau saring per role." },
+    { target: "user-filter", title: "Cari akun", description: "Cari lewat nama atau email, atau saring per role dan status." },
     {
       target: "user-status",
       title: "Status akun",
-      description: "Menunggu aktivasi berarti pemilik akun belum membuka link aktivasinya." + (canWrite ? " Link bisa dikirim ulang lewat ikon amplop di kolom Aksi." : ""),
+      description:
+        "Menunggu aktivasi berarti pemilik akun belum membuka link aktivasinya. Nonaktif berarti akun dinonaktifkan Superadmin dan tidak bisa login." +
+        (canWrite ? " Link aktivasi bisa dikirim ulang lewat ikon amplop di kolom Aksi." : ""),
     },
     ...(canWrite
       ? [
@@ -189,7 +230,7 @@ export function UserPage() {
             target: "user-actions",
             title: "Kelola akun",
             description: isAdmin
-              ? "Ubah data, penugasan dapur, atau hapus akun. Kepala Dapur tidak dapat dipindah dapur, Akuntan Dapur bisa."
+              ? "Ubah data, penugasan dapur, nonaktifkan/aktifkan, atau hapus akun. Kepala Dapur tidak dapat dipindah dapur, Akuntan Dapur bisa."
               : "Ubah data akun di dapur Anda. Menghapus akun dan memindah dapur dilakukan Superadmin.",
           },
         ]
@@ -233,7 +274,7 @@ export function UserPage() {
       dataIndex: "status",
       render: (status: User["status"], _: User, index: number) => (
         <span {...guideFirst(index, "user-status")}>
-          {status === "menunggu_aktivasi" ? <Tag color="orange">Menunggu aktivasi</Tag> : <Tag color="green">Aktif</Tag>}
+          <StatusTag status={status} />
         </span>
       ),
     },
@@ -242,7 +283,7 @@ export function UserPage() {
           {
             title: <ColumnTitle>Aksi</ColumnTitle>,
             fixed: "right" as const,
-            width: 120,
+            width: 150,
             render: (_: unknown, user: User, index: number) => (
               <div className="flex gap-1" {...guideFirst(index, "user-actions")}>
                 {user.status === "menunggu_aktivasi" && (
@@ -258,6 +299,16 @@ export function UserPage() {
                 <Tooltip title="Edit">
                   <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(user)} />
                 </Tooltip>
+                {/* Nonaktifkan/aktifkan cuma Superadmin, bukan akun sendiri, dan bukan akun yang belum diaktivasi. */}
+                {isAdmin && user.id !== me?.id && user.status !== "menunggu_aktivasi" && (
+                  <Tooltip title={user.status === "nonaktif" ? "Aktifkan akun" : "Nonaktifkan akun"}>
+                    <Button
+                      size="small"
+                      icon={user.status === "nonaktif" ? <CheckCircleOutlined /> : <StopOutlined />}
+                      onClick={() => confirmToggleStatus(user)}
+                    />
+                  </Tooltip>
+                )}
                 {/* Hapus akun cuma Superadmin, dan tidak bisa hapus akun sendiri. */}
                 {isAdmin && user.id !== me?.id && (
                   <Tooltip title="Hapus">
@@ -299,6 +350,14 @@ export function UserPage() {
           onChange={(event) => handleSearchChange(event.target.value)}
         />
         <Select className="w-44" allowClear placeholder="Semua role" options={roleOptions} value={roleFilter} onChange={handleRoleFilterChange} />
+        <Select
+          className="w-48"
+          allowClear
+          placeholder="Semua status"
+          options={STATUS_OPTIONS}
+          value={statusFilter}
+          onChange={handleStatusFilterChange}
+        />
       </div>
 
       <Table

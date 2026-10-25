@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { userService } from "../service/user";
-import type { CreateUserPayload, UpdateUserPayload, UserListParams } from "../service/user/model";
+import type { CreateUserPayload, ToggleableUserStatus, UpdateUserPayload, UserListParams } from "../service/user/model";
 import { useApiMutation, useApiQuery } from "./useHook";
 
 const usersKey = (params: UserListParams) => ["users", params] as const;
@@ -33,6 +33,13 @@ export function useDeleteUser() {
   const queryClient = useQueryClient();
   return useApiMutation((id: string) => userService.remove(id), {
     successMessage: "User berhasil dihapus",
+    onSuccess: () => invalidateUsersAndKitchens(queryClient),
+  });
+}
+
+export function useUpdateUserStatus() {
+  const queryClient = useQueryClient();
+  return useApiMutation(({ id, status }: { id: string; status: ToggleableUserStatus }) => userService.updateStatus(id, status), {
     onSuccess: () => invalidateUsersAndKitchens(queryClient),
   });
 }

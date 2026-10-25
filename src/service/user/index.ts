@@ -7,6 +7,7 @@ import {
   userSchema,
   type CreateUserPayload,
   type PaginatedUsers,
+  type ToggleableUserStatus,
   type UpdateUserPayload,
   type User,
   type UserListParams,
@@ -32,6 +33,12 @@ export const userService = {
 
   async remove(id: string): Promise<void> {
     await api.delete(`/users/${id}`);
+  },
+
+  // Hanya Superadmin. Akun nonaktif tidak bisa login dan sesinya langsung diputus.
+  async updateStatus(id: string, status: ToggleableUserStatus): Promise<User> {
+    const response = await api.patch<ApiSuccess<User>>(`/users/${id}/status`, { status });
+    return userSchema.parse(response.data.data);
   },
 
   async resendActivation(id: string): Promise<void> {
