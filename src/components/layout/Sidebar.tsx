@@ -17,6 +17,7 @@ import {
   TruckOutlined,
   InboxOutlined,
   StockOutlined,
+  BarChartOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -33,6 +34,13 @@ const dashboardItem = {
   key: "/dashboard",
   icon: <DashboardOutlined />,
   label: <NavLink to="/dashboard">Dashboard</NavLink>,
+};
+
+// Laporan Pembelian (dapur) / Penjualan (tengkulak).
+const reportItem = {
+  key: "/laporan",
+  icon: <BarChartOutlined />,
+  label: <NavLink to="/laporan">Laporan</NavLink>,
 };
 
 const usersItem = {
@@ -134,6 +142,7 @@ const dapurItems: MenuItems = [
     icon: <FileTextOutlined />,
     label: <NavLink to="/pesanan">Pesanan Saya</NavLink>,
   },
+  reportItem,
   tengkulakItem,
   usersItem,
 ];
@@ -155,6 +164,7 @@ const tengkulakItems: MenuItems = [
     icon: <FileTextOutlined />,
     label: <NavLink to="/pesanan">Pesanan Masuk</NavLink>,
   },
+  reportItem,
 ];
 
 function menuFor({ isAdmin, isDapurRole, isTengkulak }: { isAdmin: boolean; isDapurRole: boolean; isTengkulak: boolean }): MenuItems {
