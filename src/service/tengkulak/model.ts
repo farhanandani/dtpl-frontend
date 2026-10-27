@@ -20,6 +20,8 @@ export const tengkulakSchema = z.object({
   kitchens: z.array(kitchenRefSchema),
   // Jumlah produk yang tampil di katalog.
   catalogProductCount: z.number().default(0),
+  // false = belum terhubung ke dapur pemanggil (muncul saat mencari di semua tengkulak).
+  linkedToMyKitchen: z.boolean().default(true),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -60,12 +62,22 @@ export const paginatedTengkulakSchema = z.object({
 });
 export type PaginatedTengkulak = z.infer<typeof paginatedTengkulakSchema>;
 
-// Superadmin: semua tengkulak. Akuntan/Kepala Dapur: yang terhubung ke dapur pemanggil.
+// dapur_saya: tengkulak yang terhubung ke dapur pemanggil. semua: semua tengkulak di PanenHub.
+export type TengkulakScope = "dapur_saya" | "semua";
+export type TengkulakSort = "terbaru" | "nama";
+
+// Superadmin selalu mendapat semua tengkulak (scope diabaikan backend).
 export interface TengkulakListParams {
   page?: number;
   limit?: number;
-  // Cocokkan nama tengkulak.
+  // Cocokkan nama, jenis usaha, alamat, kode pos, nomor HP, area operasional, atau nama produk di katalog.
   search?: string;
   // Cocokkan area operasional.
   area?: string;
+  // Hanya tengkulak yang punya produk di katalog dengan kategori ini.
+  masterKategoriId?: string;
+  // Bawaan backend: dapur_saya.
+  scope?: TengkulakScope;
+  // Bawaan backend: terbaru.
+  sort?: TengkulakSort;
 }

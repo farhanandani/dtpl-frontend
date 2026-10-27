@@ -1,8 +1,8 @@
-import { EditOutlined, EyeOutlined, PlusOutlined, SearchOutlined, SyncOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Descriptions, Form, Input, Modal, Select, Table, Tag, Tooltip } from "antd";
+import { EditOutlined, EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined, SyncOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Segmented, Select, Table, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
-import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak } from "../../service/tengkulak/model";
+import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak, type TengkulakScope, type TengkulakSort } from "../../service/tengkulak/model";
 import { useRole } from "../../hooks/useRole";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
@@ -44,16 +44,37 @@ function AreaTags({ value }: { value?: string | null }) {
   );
 }
 
+const SCOPE_OPTIONS: { value: TengkulakScope; label: string }[] = [
+  { value: "dapur_saya", label: "Dapur saya" },
+  { value: "semua", label: "Semua tengkulak" },
+];
+
+const SORT_OPTIONS: { value: TengkulakSort; label: string }[] = [
+  { value: "terbaru", label: "Terbaru" },
+  { value: "nama", label: "Nama (A–Z)" },
+];
+
 export function TengkulakPage() {
   const {
     page,
     setPage,
+    tengkulakQuery,
     search,
     handleSearchChange,
     area,
     handleAreaChange,
     areaOptions,
-    tengkulakQuery,
+    kategoriId,
+    kategoriOptions,
+    handleKategoriChange,
+    scope,
+    handleScopeChange,
+    sort,
+    handleSortChange,
+    isFiltering,
+    resetFilters,
+    linkingId,
+    handleLinkFromList,
     form,
     modalOpen,
     editingTengkulak,
@@ -77,6 +98,8 @@ export function TengkulakPage() {
   const lastUpdated = tengkulakQuery.dataUpdatedAt
     ? new Date(tengkulakQuery.dataUpdatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : null;
+  // Superadmin selalu melihat semua tengkulak, jadi pilihan cakupan hanya untuk dapur.
+  const searchingAll = !isAdmin && scope === "semua";
 
   const columns: TableColumnsType<Tengkulak> = [
     {
@@ -135,19 +158,35 @@ export function TengkulakPage() {
           },
         ]
       : []),
+    // Saat mencari di semua tengkulak, tandai mana yang sudah memasok dapur ini.
+    ...(searchingAll
+      ? [
+          {
+            title: "Dapur Saya",
+            render: (_: unknown, tengkulak: Tengkulak) =>
+              tengkulak.linkedToMyKitchen ? <Tag color="blue">Terhubung</Tag> : <Tag>Belum terhubung</Tag>,
+          },
+        ]
+      : []),
     {
       title: "Aksi",
       fixed: "right",
-      width: isAkuntan ? 90 : 70,
+      width: searchingAll && isAkuntan ? 140 : isAkuntan ? 90 : 70,
       render: (_, tengkulak, index) => (
         <div className="flex gap-1">
           <Tooltip title="Detail">
             <Button size="small" icon={<EyeOutlined />} onClick={() => openDetail(tengkulak)} {...guideFirst(index, "tengkulak-detail")} />
           </Tooltip>
-          {isAkuntan && (
+          {/* Hanya tengkulak di dapur sendiri yang bisa diubah; yang lain dihubungkan dulu. */}
+          {isAkuntan && tengkulak.linkedToMyKitchen && (
             <Tooltip title="Ubah data">
               <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(tengkulak)} />
             </Tooltip>
+          )}
+          {isAkuntan && !tengkulak.linkedToMyKitchen && (
+            <Button size="small" icon={<LinkOutlined />} loading={linkingId === tengkulak.id} onClick={() => handleLinkFromList(tengkulak)}>
+              Hubungkan
+            </Button>
           )}
         </div>
       ),
@@ -163,6 +202,8 @@ export function TengkulakPage() {
         subtitle={
           isAdmin ? (
             "Seluruh tengkulak di PanenHub beserta dapur yang dilayaninya."
+          ) : searchingAll ? (
+            `Semua tengkulak di PanenHub.${isAkuntan ? " Hubungkan tengkulak ke dapur Anda supaya bisa menerima pesanan." : ""}`
           ) : (
             <span>
               Tengkulak yang memasok <b>{myKitchen?.name}</b>.
@@ -179,7 +220,13 @@ export function TengkulakPage() {
                 },
               ]
             : []),
-          { target: "tengkulak-filter", title: "Cari & saring", description: "Cari lewat nama tengkulak, atau saring berdasarkan area operasionalnya." },
+          {
+            target: "tengkulak-filter",
+            title: "Cari & saring",
+            description: isAdmin
+              ? "Cari lewat nama, area, jenis usaha, alamat, nomor HP, atau nama produk yang dijual, lalu saring per area atau kategori produk."
+              : "Cari lewat nama, area, jenis usaha, alamat, nomor HP, atau nama produk yang dijual, lalu saring per area atau kategori produk. Pilih Semua tengkulak untuk mencari pemasok baru di luar dapur Anda.",
+          },
           {
             target: "tengkulak-row",
             title: "Daftar tengkulak",
@@ -209,17 +256,18 @@ export function TengkulakPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap gap-2.5" data-guide="tengkulak-filter">
+        <div className="flex flex-wrap items-center gap-2.5" data-guide="tengkulak-filter">
+          {!isAdmin && <Segmented options={SCOPE_OPTIONS} value={scope} onChange={handleScopeChange} />}
           <Input
             className="max-w-xs"
             allowClear
             prefix={<SearchOutlined className="text-gray-400" />}
-            placeholder="Cari nama tengkulak"
+            placeholder="Cari nama, area, lokasi, atau produk"
             value={search}
             onChange={(event) => handleSearchChange(event.target.value)}
           />
           <Select
-            className="w-52"
+            className="w-44"
             allowClear
             showSearch
             placeholder="Semua area"
@@ -228,6 +276,8 @@ export function TengkulakPage() {
             onChange={handleAreaChange}
             notFoundContent="Belum ada area"
           />
+          <Select className="w-48" allowClear placeholder="Semua kategori produk" options={kategoriOptions} value={kategoriId} onChange={handleKategoriChange} />
+          <Select className="w-36" options={SORT_OPTIONS} value={sort} onChange={handleSortChange} />
         </div>
         <Tooltip title={`Dimuat ulang otomatis setiap ${TENGKULAK_REFRESH_MS / 1000} detik`}>
           <span className="ml-auto flex items-center gap-1.5 text-xs text-gray-500" data-guide="tengkulak-live">
@@ -241,9 +291,20 @@ export function TengkulakPage() {
         rowKey="id"
         columns={columns}
         dataSource={tengkulakQuery.data?.items}
-        loading={tengkulakQuery.isLoading}
+        loading={tengkulakQuery.isFetching}
+        locale={{
+          emptyText: isFiltering ? (
+            <Empty description={<span className="font-semibold">Tengkulak tidak ditemukan</span>}>
+              <div className="mb-2">
+                {isAdmin || searchingAll ? "Coba kata kunci, area, atau kategori lain." : "Coba cari di Semua tengkulak, atau ubah kata kunci."}
+              </div>
+              <Button size="small" onClick={resetFilters}>
+                Hapus filter
+              </Button>
+            </Empty>
+          ) : undefined,
+        }}
         scroll={{ x: "max-content" }}
-        locale={{ emptyText: search || area ? "Tidak ada tengkulak yang cocok dengan pencarian" : undefined }}
         pagination={{
           current: page,
           pageSize: 10,
@@ -282,6 +343,7 @@ export function TengkulakPage() {
               )}
             </Descriptions.Item>
             <Descriptions.Item label="Produk di katalog">{detail.catalogProductCount} produk</Descriptions.Item>
+            {!isAdmin && <Descriptions.Item label="Dapur saya">{detail.linkedToMyKitchen ? "Terhubung" : "Belum terhubung"}</Descriptions.Item>}
           </Descriptions>
         )}
       </Modal>

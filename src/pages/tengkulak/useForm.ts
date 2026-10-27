@@ -8,8 +8,9 @@ import {
   useTengkulakList,
   useUpdateTengkulak,
 } from "../../react-query/useTengkulak";
+import { useMasterKategoriList } from "../../react-query/useMasterKategori";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
-import { PHONE_PATTERN, type Tengkulak } from "../../service/tengkulak/model";
+import { PHONE_PATTERN, type Tengkulak, type TengkulakScope, type TengkulakSort } from "../../service/tengkulak/model";
 
 export interface TengkulakFormValues {
   name: string;
@@ -26,13 +27,23 @@ export function useForm() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [area, setArea] = useState<string | undefined>(undefined);
-  const debouncedSearch = useDebouncedValue(search);
-  const tengkulakQuery = useTengkulakList({ page, limit: 10, search: debouncedSearch || undefined, area });
+  const [kategoriId, setKategoriId] = useState<string | undefined>(undefined);
+  const [scope, setScope] = useState<TengkulakScope>("dapur_saya");
+  const [sort, setSort] = useState<TengkulakSort>("terbaru");
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const tengkulakQuery = useTengkulakList({ page, limit: 10, search: debouncedSearch || undefined, area, masterKategoriId: kategoriId, scope, sort });
   const areasQuery = useTengkulakAreas();
+  // Dipakai buat isi dropdown filter, ambil sekalian banyak biar gak kepotong paginasi.
+  const kategoriQuery = useMasterKategoriList({ page: 1, limit: 100 });
+  const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
+  const isFiltering = Boolean(debouncedSearch || area || kategoriId);
   const createTengkulak = useCreateTengkulak();
   const updateTengkulak = useUpdateTengkulak();
   const linkTengkulak = useLinkTengkulak();
   const lookupTengkulak = useLookupTengkulak();
+
+  // Tengkulak yang sedang dihubungkan dari daftar hasil pencarian.
+  const [linkingId, setLinkingId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   // null = mode tambah tengkulak.
@@ -55,6 +66,39 @@ export function useForm() {
   const handleAreaChange = (value: string | undefined) => {
     setArea(value);
     setPage(1);
+  };
+
+  const handleKategoriChange = (value: string | undefined) => {
+    setKategoriId(value);
+    setPage(1);
+  };
+
+  const handleScopeChange = (value: TengkulakScope) => {
+    setScope(value);
+    setPage(1);
+  };
+
+  const handleSortChange = (value: TengkulakSort) => {
+    setSort(value);
+    setPage(1);
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setArea(undefined);
+    setKategoriId(undefined);
+    setPage(1);
+  };
+
+  const handleLinkFromList = async (tengkulak: Tengkulak) => {
+    setLinkingId(tengkulak.id);
+    try {
+      await linkTengkulak.mutateAsync(tengkulak.id);
+    } catch {
+      // Pesan error sudah ditampilkan oleh useApiMutation.
+    } finally {
+      setLinkingId(null);
+    }
   };
 
   const openCreateModal = () => {
@@ -122,12 +166,23 @@ export function useForm() {
   return {
     page,
     setPage,
+    tengkulakQuery,
     search,
     handleSearchChange,
     area,
     handleAreaChange,
     areaOptions,
-    tengkulakQuery,
+    kategoriId,
+    kategoriOptions,
+    handleKategoriChange,
+    scope,
+    handleScopeChange,
+    sort,
+    handleSortChange,
+    isFiltering,
+    resetFilters,
+    linkingId,
+    handleLinkFromList,
     form,
     modalOpen,
     editingTengkulak,

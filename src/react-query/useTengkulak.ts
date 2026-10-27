@@ -10,7 +10,7 @@ export const TENGKULAK_REFRESH_MS = 15_000;
 const liveOptions = {
   refetchInterval: TENGKULAK_REFRESH_MS,
   staleTime: 0,
-  // Tampilan tidak berkedip kosong saat ganti filter/halaman.
+  // Hasil lama tetap tampil saat kata kunci/filter/halaman berubah supaya tabel tidak berkedip kosong.
   placeholderData: keepPreviousData,
 };
 

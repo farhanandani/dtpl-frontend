@@ -10,8 +10,8 @@ import { LoginPage } from "../pages/login/LoginPage";
 import ForgotPasswordPage from "../pages/forgot-password";
 import ResetPasswordPage from "../pages/reset-password";
 import ActivatePage from "../pages/activate";
-// Dashboard, Settings, dan Files dinonaktifkan sementara, cuma Dapur & User Management yang aktif.
-// import { DashboardPage } from "../pages/dashboard/DashboardPage";
+// Settings dan Files dinonaktifkan sementara.
+import { DashboardPage } from "../pages/dashboard/DashboardPage";
 import { UserPage } from "../pages/user/UserPage";
 import { KitchenPage } from "../pages/kitchen/KitchenPage";
 import { MasterSatuanPage } from "../pages/master-satuan/MasterSatuanPage";
@@ -68,8 +68,7 @@ export const router = createBrowserRouter([
                 // Kepala/Akuntan Dapur yang belum punya dapur cuma lihat pesan "belum ditugaskan".
                 element: <KitchenAssignedRoute />,
                 children: [
-                  // Dashboard, Settings, dan Files dinonaktifkan sementara, belum dihapus siapa tahu dipakai lagi.
-                  // { path: "dashboard", element: <DashboardPage /> },
+                  // Settings dan Files dinonaktifkan sementara, belum dihapus siapa tahu dipakai lagi.
                   // { path: "settings/profile", element: <ProfilePage /> },
                   // { path: "settings/preference", element: <PreferencePage /> },
                   // { path: "files/files-table", element: <FilesPage /> },
@@ -105,9 +104,13 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
-                    // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak). Superadmin tidak punya akses pesanan.
+                    // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak), dan dashboard pembelian/penjualan.
+                    // Superadmin tidak punya akses pesanan.
                     element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur", "tengkulak"]} />,
-                    children: [{ path: "pesanan", element: <OrderPage /> }],
+                    children: [
+                      { path: "dashboard", element: <DashboardPage /> },
+                      { path: "pesanan", element: <OrderPage /> },
+                    ],
                   },
                 ],
               },
