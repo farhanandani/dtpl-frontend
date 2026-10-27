@@ -1,8 +1,8 @@
-import { EyeOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Descriptions, Form, Input, Modal, Table, Tag, Tooltip } from "antd";
+import { EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Segmented, Select, Table, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
-import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak } from "../../service/tengkulak/model";
+import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak, type TengkulakScope, type TengkulakSort } from "../../service/tengkulak/model";
 import { useRole } from "../../hooks/useRole";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { PageHeader } from "../../components/PageHeader";
@@ -11,11 +11,34 @@ import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 
 const digitsOnly = (value?: string) => (value ?? "").replace(/\D/g, "");
 
+const SCOPE_OPTIONS: { value: TengkulakScope; label: string }[] = [
+  { value: "dapur_saya", label: "Dapur saya" },
+  { value: "semua", label: "Semua tengkulak" },
+];
+
+const SORT_OPTIONS: { value: TengkulakSort; label: string }[] = [
+  { value: "terbaru", label: "Terbaru" },
+  { value: "nama", label: "Nama (A–Z)" },
+];
+
 export function TengkulakPage() {
   const {
     page,
     setPage,
     tengkulakQuery,
+    search,
+    handleSearchChange,
+    kategoriId,
+    kategoriOptions,
+    handleKategoriChange,
+    scope,
+    handleScopeChange,
+    sort,
+    handleSortChange,
+    isFiltering,
+    resetFilters,
+    linkingId,
+    handleLinkFromList,
     form,
     modalOpen,
     openCreateModal,
@@ -33,6 +56,7 @@ export function TengkulakPage() {
   const isMobile = useIsMobile();
   const createAccount = Form.useWatch("createAccount", form);
   const duplicateInMyKitchen = duplicate?.kitchens.some((kitchen) => kitchen.id === myKitchen?.id) ?? false;
+  const searchingAll = scope === "semua";
 
   const columns: TableColumnsType<Tengkulak> = [
     {
@@ -48,19 +72,37 @@ export function TengkulakPage() {
         </span>
       ),
     },
-    { title: "Jenis Usaha", dataIndex: "businessType" },
+    { title: "Jenis Usaha", dataIndex: "businessType", render: (businessType: string) => businessType || "-" },
     { title: "Nomor HP", dataIndex: "phone", render: (phone: string) => phone || "-" },
     { title: "Alamat", dataIndex: "address" },
     { title: "Kode Pos", dataIndex: "postalCode", render: (postalCode: string) => postalCode || "-" },
     { title: "Email", dataIndex: "email", render: (email?: string | null) => email || "-" },
+    { title: "Produk di Katalog", dataIndex: "catalogProductCount", align: "right" },
+    // Saat mencari di semua tengkulak, tandai mana yang sudah memasok dapur ini.
+    ...(searchingAll
+      ? [
+          {
+            title: "Dapur Saya",
+            render: (_: unknown, tengkulak: Tengkulak) =>
+              tengkulak.linkedToMyKitchen ? <Tag color="blue">Terhubung</Tag> : <Tag>Belum terhubung</Tag>,
+          },
+        ]
+      : []),
     {
       title: "Aksi",
       fixed: "right",
-      width: 70,
+      width: searchingAll && isAkuntan ? 140 : 70,
       render: (_, tengkulak, index) => (
-        <Tooltip title="Detail">
-          <Button size="small" icon={<EyeOutlined />} onClick={() => setDetail(tengkulak)} {...guideFirst(index, "tengkulak-detail")} />
-        </Tooltip>
+        <div className="flex gap-1">
+          <Tooltip title="Detail">
+            <Button size="small" icon={<EyeOutlined />} onClick={() => setDetail(tengkulak)} {...guideFirst(index, "tengkulak-detail")} />
+          </Tooltip>
+          {isAkuntan && !tengkulak.linkedToMyKitchen && (
+            <Button size="small" icon={<LinkOutlined />} loading={linkingId === tengkulak.id} onClick={() => handleLinkFromList(tengkulak)}>
+              Hubungkan
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
@@ -72,9 +114,13 @@ export function TengkulakPage() {
       <PageHeader
         title="Tengkulak"
         subtitle={
-          <span>
-            Tengkulak yang memasok <b>{myKitchen?.name}</b>.
-          </span>
+          searchingAll ? (
+            `Semua tengkulak di PanenHub.${isAkuntan ? " Hubungkan tengkulak ke dapur Anda supaya bisa menerima pesanan." : ""}`
+          ) : (
+            <span>
+              Tengkulak yang memasok <b>{myKitchen?.name}</b>.
+            </span>
+          )
         }
         guide={[
           ...(isAkuntan
@@ -86,6 +132,12 @@ export function TengkulakPage() {
                 },
               ]
             : []),
+          {
+            target: "tengkulak-filter",
+            title: "Cari tengkulak",
+            description:
+              "Cari lewat nama, jenis usaha, alamat, kode pos, nomor HP, atau nama produk yang dijual. Pilih Semua tengkulak untuk mencari pemasok baru di luar dapur Anda.",
+          },
           {
             target: "tengkulak-row",
             title: "Daftar tengkulak",
@@ -101,11 +153,35 @@ export function TengkulakPage() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap items-center gap-2.5" data-guide="tengkulak-filter">
+        <Segmented options={SCOPE_OPTIONS} value={scope} onChange={handleScopeChange} />
+        <Input
+          className="max-w-xs"
+          allowClear
+          prefix={<SearchOutlined className="text-gray-400" />}
+          placeholder="Cari nama, lokasi, atau produk"
+          value={search}
+          onChange={(event) => handleSearchChange(event.target.value)}
+        />
+        <Select className="w-48" allowClear placeholder="Semua kategori produk" options={kategoriOptions} value={kategoriId} onChange={handleKategoriChange} />
+        <Select className="w-36" options={SORT_OPTIONS} value={sort} onChange={handleSortChange} />
+      </div>
+
       <Table
         rowKey="id"
         columns={columns}
         dataSource={tengkulakQuery.data?.items}
-        loading={tengkulakQuery.isLoading}
+        loading={tengkulakQuery.isFetching}
+        locale={{
+          emptyText: isFiltering ? (
+            <Empty description={<span className="font-semibold">Tengkulak tidak ditemukan</span>}>
+              <div className="mb-2">{searchingAll ? "Coba kata kunci atau kategori lain." : "Coba cari di Semua tengkulak, atau ubah kata kunci."}</div>
+              <Button size="small" onClick={resetFilters}>
+                Hapus filter
+              </Button>
+            </Empty>
+          ) : undefined,
+        }}
         scroll={{ x: "max-content" }}
         pagination={{
           current: page,
@@ -127,6 +203,7 @@ export function TengkulakPage() {
             <Descriptions.Item label="Email">{detail.email || "-"}</Descriptions.Item>
             <Descriptions.Item label="Akun login">{detail.hasAccount ? "Aktif" : "Belum ada"}</Descriptions.Item>
             <Descriptions.Item label="Produk di katalog">{detail.catalogProductCount} produk</Descriptions.Item>
+            <Descriptions.Item label="Dapur saya">{detail.linkedToMyKitchen ? "Terhubung" : "Belum terhubung"}</Descriptions.Item>
           </Descriptions>
         )}
       </Modal>

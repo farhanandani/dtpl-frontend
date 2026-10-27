@@ -2,8 +2,8 @@ import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Drawer, Menu, type MenuProps } from "antd";
 import {
-  // Ikon menu Dashboard/Settings/Files disembunyikan sementara bareng item-itemnya di bawah.
-  // DashboardOutlined,
+  DashboardOutlined,
+  // Ikon menu Settings/Files disembunyikan sementara bareng item-itemnya di bawah.
   MenuOutlined,
   // SettingOutlined,
   TeamOutlined,
@@ -27,6 +27,13 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { useRole } from "../../hooks/useRole";
 
 type MenuItems = NonNullable<MenuProps["items"]>;
+
+// Dashboard Pembelian (dapur) / Penjualan (tengkulak).
+const dashboardItem = {
+  key: "/dashboard",
+  icon: <DashboardOutlined />,
+  label: <NavLink to="/dashboard">Dashboard</NavLink>,
+};
 
 const usersItem = {
   key: "/users",
@@ -109,6 +116,7 @@ const adminItems: MenuItems = [
 
 // Akuntan Dapur & Kepala Dapur (Kepala Dapur sama, tapi hanya baca).
 const dapurItems: MenuItems = [
+  dashboardItem,
   {
     key: "/katalog",
     icon: <ShoppingCartOutlined />,
@@ -128,6 +136,7 @@ const dapurItems: MenuItems = [
 ];
 
 const tengkulakItems: MenuItems = [
+  dashboardItem,
   {
     key: "/produk",
     icon: <InboxOutlined />,

@@ -8,7 +8,8 @@ export function DashboardLayout() {
       <Header />
       <div className="flex flex-1 flex-col md:flex-row">
         <Sidebar />
-        <main className="flex-1 p-6">
+        {/* min-w-0: tabel lebar menggulir di dalam tabelnya, bukan melebarkan seluruh halaman. */}
+        <main className="min-w-0 flex-1 p-6">
           <Outlet />
         </main>
       </div>

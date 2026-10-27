@@ -1,12 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { tengkulakService } from "../service/tengkulak";
 import type { CreateTengkulakPayload, TengkulakListParams } from "../service/tengkulak/model";
 import { useApiMutation, useApiQuery } from "./useHook";
 
 const tengkulakKey = (params: TengkulakListParams) => ["tengkulak", params] as const;
 
+// Hasil lama tetap tampil saat kata kunci/filter berubah supaya tabel tidak berkedip kosong.
 export function useTengkulakList(params: TengkulakListParams = {}) {
-  return useApiQuery(tengkulakKey(params), () => tengkulakService.getAll(params));
+  return useApiQuery(tengkulakKey(params), () => tengkulakService.getAll(params), { placeholderData: keepPreviousData });
 }
 
 // Dipanggil manual waktu nomor HP valid diketik, jadi tidak pakai useQuery.
