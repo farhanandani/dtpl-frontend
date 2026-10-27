@@ -41,7 +41,13 @@ const usersItem = {
   label: <NavLink to="/users">User Management</NavLink>,
 };
 
-// Superadmin: Dapur, Master Data, User Management. Superadmin tidak punya menu Pesanan
+const tengkulakItem = {
+  key: "/tengkulak",
+  icon: <TruckOutlined />,
+  label: <NavLink to="/tengkulak">Tengkulak</NavLink>,
+};
+
+// Superadmin: Dapur, Tengkulak, Master Data, User Management. Superadmin tidak punya menu Pesanan
 // (tidak boleh melihat transaksi antara dapur dan tengkulak).
 const adminItems: MenuItems = [
   // Dashboard, Settings, dan Files disembunyikan sementara dari sidebar, belum dihapus siapa tahu dipakai lagi.
@@ -89,6 +95,7 @@ const adminItems: MenuItems = [
     icon: <ShopOutlined />,
     label: <NavLink to="/kitchen">Dapur</NavLink>,
   },
+  tengkulakItem,
   {
     key: "master-data",
     icon: <DatabaseOutlined />,
@@ -127,11 +134,7 @@ const dapurItems: MenuItems = [
     icon: <FileTextOutlined />,
     label: <NavLink to="/pesanan">Pesanan Saya</NavLink>,
   },
-  {
-    key: "/tengkulak",
-    icon: <TruckOutlined />,
-    label: <NavLink to="/tengkulak">Tengkulak</NavLink>,
-  },
+  tengkulakItem,
   usersItem,
 ];
 

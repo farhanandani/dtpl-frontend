@@ -51,6 +51,7 @@ function PersonList({ people }: { people: KitchenMember[] }) {
           <div>
             <div className="text-xs font-semibold text-slate-800">
               {person.name} {person.status === "menunggu_aktivasi" && <Tag color="orange">menunggu aktivasi</Tag>}
+              {person.status === "nonaktif" && <Tag>nonaktif</Tag>}
             </div>
             <div className="text-[11px] text-gray-400">{person.email}</div>
           </div>

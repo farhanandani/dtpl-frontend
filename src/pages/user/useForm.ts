@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Form } from "antd";
-import { useCreateUser, useDeleteUser, useResendActivation, useUpdateUser, useUsers } from "../../react-query/useUser";
+import { useCreateUser, useDeleteUser, useResendActivation, useUpdateUser, useUpdateUserStatus, useUsers } from "../../react-query/useUser";
 import { useKitchens } from "../../react-query/useKitchen";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useRole } from "../../hooks/useRole";
 import type { UpdateUserPayload, User } from "../../service/user/model";
+import type { UserStatus } from "../../service/kitchen/model";
+import { useMessage } from "../../hooks/useMessage";
 import type { Role } from "../../store/useAuthStore";
 
 export interface UserFormValues {
@@ -19,17 +21,20 @@ export interface UserFormValues {
 
 export function useForm() {
   const { isAdmin, isAkuntan, myKitchen } = useRole();
+  const message = useMessage();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<UserStatus | undefined>(undefined);
   const debouncedSearch = useDebouncedValue(search);
-  const usersQuery = useUsers({ page, limit: 10, search: debouncedSearch || undefined, role: roleFilter });
+  const usersQuery = useUsers({ page, limit: 10, search: debouncedSearch || undefined, role: roleFilter, status: statusFilter });
   // Pilihan dapur di form cuma muncul untuk Superadmin; Akuntan Dapur otomatis pakai dapurnya.
   const kitchensQuery = useKitchens({ page: 1, limit: 100 }, { enabled: isAdmin });
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
   const resendActivation = useResendActivation();
+  const updateUserStatus = useUpdateUserStatus();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -46,6 +51,18 @@ export function useForm() {
   const handleRoleFilterChange = (value: Role | undefined) => {
     setRoleFilter(value);
     setPage(1);
+  };
+
+  const handleStatusFilterChange = (value: UserStatus | undefined) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
+  // Superadmin saja: nonaktifkan akun aktif, atau aktifkan kembali akun nonaktif.
+  const toggleUserStatus = async (user: User) => {
+    const status = user.status === "nonaktif" ? "aktif" : "nonaktif";
+    await updateUserStatus.mutateAsync({ id: user.id, status });
+    message.success(status === "nonaktif" ? `Akun ${user.name} dinonaktifkan` : `Akun ${user.name} diaktifkan kembali`);
   };
 
   const openCreateModal = () => {
@@ -99,6 +116,8 @@ export function useForm() {
     handleSearchChange,
     roleFilter,
     handleRoleFilterChange,
+    statusFilter,
+    handleStatusFilterChange,
     usersQuery,
     kitchens: kitchensQuery.data?.items ?? [],
     canWrite,
@@ -111,6 +130,7 @@ export function useForm() {
     handleSubmit,
     deleteUser,
     resendActivation,
+    toggleUserStatus,
     isSaving: createUser.isPending || updateUser.isPending,
   };
 }

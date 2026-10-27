@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const userStatusSchema = z.enum(["menunggu_aktivasi", "aktif"]);
+// nonaktif: dinonaktifkan Superadmin, tidak bisa login.
+export const userStatusSchema = z.enum(["menunggu_aktivasi", "aktif", "nonaktif"]);
 export type UserStatus = z.infer<typeof userStatusSchema>;
 
 export const kitchenMemberSchema = z.object({
