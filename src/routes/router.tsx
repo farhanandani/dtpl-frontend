@@ -90,10 +90,12 @@ export const router = createBrowserRouter([
                   },
                   {
                     element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur"]} />,
-                    children: [
-                      { path: "katalog", element: <CatalogPage /> },
-                      { path: "tengkulak", element: <TengkulakPage /> },
-                    ],
+                    children: [{ path: "katalog", element: <CatalogPage /> }],
+                  },
+                  {
+                    // Superadmin memantau semua tengkulak (baca saja); dapur melihat tengkulak dapurnya.
+                    element: <RoleRoute allow={["admin", "akuntan_dapur", "kepala_dapur"]} />,
+                    children: [{ path: "tengkulak", element: <TengkulakPage /> }],
                   },
                   {
                     element: <RoleRoute allow={["tengkulak"]} />,

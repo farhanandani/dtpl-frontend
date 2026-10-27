@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { kitchenRefSchema } from "../auth/model";
+import { userStatusSchema } from "../kitchen/model";
 
 export const tengkulakSchema = z.object({
   id: z.string(),
@@ -9,9 +10,13 @@ export const tengkulakSchema = z.object({
   address: z.string(),
   postalCode: z.string(),
   email: z.string().nullable().optional(),
+  // Wilayah yang dilayani, teks bebas dipisah koma, mis. "Bogor, Depok".
+  operationalArea: z.string().nullable().optional(),
   // true kalau tengkulak ini punya akun login (user role tengkulak).
   hasAccount: z.boolean(),
-  // Satu tengkulak bisa melayani beberapa dapur.
+  // Status akun login; null = tidak punya akun.
+  accountStatus: userStatusSchema.nullable().default(null),
+  // Satu tengkulak bisa melayani beberapa dapur. Untuk Akuntan/Kepala Dapur, backend hanya mengirim dapurnya sendiri.
   kitchens: z.array(kitchenRefSchema),
   // Jumlah produk yang tampil di katalog.
   catalogProductCount: z.number().default(0),
@@ -32,9 +37,15 @@ export const createTengkulakPayloadSchema = z.object({
   postalCode: z.string().regex(POSTAL_CODE_PATTERN),
   address: z.string().min(1),
   email: z.email().optional(),
+  operationalArea: z.string().max(255).optional(),
   createAccount: z.boolean(),
 });
 export type CreateTengkulakPayload = z.infer<typeof createTengkulakPayloadSchema>;
+
+// Kalau tengkulak punya akun login, backend ikut mengubah nama & email akunnya.
+// operationalArea "" = dikosongkan.
+export const updateTengkulakPayloadSchema = createTengkulakPayloadSchema.omit({ createAccount: true }).partial();
+export type UpdateTengkulakPayload = z.infer<typeof updateTengkulakPayloadSchema>;
 
 export const paginationMetaSchema = z.object({
   total: z.number(),
@@ -49,8 +60,12 @@ export const paginatedTengkulakSchema = z.object({
 });
 export type PaginatedTengkulak = z.infer<typeof paginatedTengkulakSchema>;
 
-// Backend cuma mengembalikan tengkulak yang terhubung ke dapur pemanggil.
+// Superadmin: semua tengkulak. Akuntan/Kepala Dapur: yang terhubung ke dapur pemanggil.
 export interface TengkulakListParams {
   page?: number;
   limit?: number;
+  // Cocokkan nama tengkulak.
+  search?: string;
+  // Cocokkan area operasional.
+  area?: string;
 }
