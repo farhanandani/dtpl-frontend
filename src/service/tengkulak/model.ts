@@ -22,6 +22,8 @@ export const tengkulakSchema = z.object({
   catalogProductCount: z.number().default(0),
   // false = belum terhubung ke dapur pemanggil (muncul saat mencari di semua tengkulak).
   linkedToMyKitchen: z.boolean().default(true),
+  // Permintaan hubung terakhir dapur pemanggil ke tengkulak yang belum terhubung; null = belum pernah minta.
+  linkRequestStatus: z.enum(["menunggu", "ditolak"]).nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -44,10 +46,24 @@ export const createTengkulakPayloadSchema = z.object({
 });
 export type CreateTengkulakPayload = z.infer<typeof createTengkulakPayloadSchema>;
 
-// Kalau tengkulak punya akun login, backend ikut mengubah nama & email akunnya.
+// Dipakai tengkulak untuk mengubah profilnya sendiri; backend ikut mengubah nama & email akunnya.
 // operationalArea "" = dikosongkan.
 export const updateTengkulakPayloadSchema = createTengkulakPayloadSchema.omit({ createAccount: true }).partial();
 export type UpdateTengkulakPayload = z.infer<typeof updateTengkulakPayloadSchema>;
+
+// Permintaan dapur untuk terhubung dengan tengkulak. Tengkulak baru terhubung setelah menyetujui.
+export const linkRequestStatusSchema = z.enum(["menunggu", "diterima", "ditolak"]);
+export type LinkRequestStatus = z.infer<typeof linkRequestStatusSchema>;
+
+export const linkRequestSchema = z.object({
+  id: z.string(),
+  status: linkRequestStatusSchema,
+  kitchen: z.object({ id: z.string(), name: z.string(), address: z.string() }),
+  requestedByName: z.string().nullable(),
+  createdAt: z.string(),
+  respondedAt: z.string().nullable(),
+});
+export type LinkRequest = z.infer<typeof linkRequestSchema>;
 
 export const paginationMetaSchema = z.object({
   total: z.number(),

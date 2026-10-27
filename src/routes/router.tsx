@@ -20,6 +20,8 @@ import { MasterSubKategoriPage } from "../pages/master-sub-kategori/MasterSubKat
 import { TengkulakPage } from "../pages/tengkulak/TengkulakPage";
 import { ProductPage } from "../pages/product/ProductPage";
 import { StockPage } from "../pages/stock/StockPage";
+import { ProfilPage } from "../pages/profil/ProfilPage";
+import { LinkRequestPage } from "../pages/link-request/LinkRequestPage";
 import { CatalogPage } from "../pages/catalog/CatalogPage";
 import { OrderPage } from "../pages/order/OrderPage";
 // import ProfilePage from "../pages/settings/profile";
@@ -101,6 +103,8 @@ export const router = createBrowserRouter([
                     children: [
                       { path: "produk", element: <ProductPage /> },
                       { path: "stok", element: <StockPage /> },
+                      { path: "permintaan-dapur", element: <LinkRequestPage /> },
+                      { path: "profil", element: <ProfilPage /> },
                     ],
                   },
                   {

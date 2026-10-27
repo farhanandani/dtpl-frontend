@@ -296,9 +296,12 @@ export function UserPage() {
                     />
                   </Tooltip>
                 )}
-                <Tooltip title="Edit">
-                  <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(user)} />
-                </Tooltip>
+                {/* Data tengkulak hanya diubah tengkulak sendiri lewat menu Profil-nya. */}
+                {(isAdmin || !user.roles.some((role) => role.name === "tengkulak")) && (
+                  <Tooltip title="Edit">
+                    <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(user)} />
+                  </Tooltip>
+                )}
                 {/* Nonaktifkan/aktifkan cuma Superadmin, bukan akun sendiri, dan bukan akun yang belum diaktivasi. */}
                 {isAdmin && user.id !== me?.id && user.status !== "menunggu_aktivasi" && (
                   <Tooltip title={user.status === "nonaktif" ? "Aktifkan akun" : "Nonaktifkan akun"}>
