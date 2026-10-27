@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Form } from "antd";
 import { useAcceptOrder, useOrderDetail, useOrders, useRejectOrder, useShipOrder } from "../../react-query/useOrder";
 import type { Order, OrderStatus, OrderView } from "../../service/order/model";
@@ -17,7 +18,18 @@ export function useForm() {
   const rejectOrder = useRejectOrder();
   const shipOrder = useShipOrder();
 
-  const [detailOrder, setDetailOrder] = useState<Order | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Dibuka dari notifikasi: /pesanan?order=<id> langsung menampilkan detail pesanan itu.
+  const linkedOrderId = searchParams.get("order") ?? undefined;
+  const linkedOrderQuery = useOrderDetail(linkedOrderId);
+  const linkedOrder = linkedOrderQuery.data?.id === linkedOrderId ? linkedOrderQuery.data : undefined;
+
+  const [pickedOrder, setPickedOrder] = useState<Order | null>(null);
+  const detailOrder = pickedOrder ?? linkedOrder ?? null;
+  const setDetailOrder = (order: Order | null) => {
+    setPickedOrder(order);
+    if (linkedOrderId) setSearchParams({}, { replace: true });
+  };
   // Detail + riwayat status diambil terpisah; sementara memuat, tampilkan data dari daftar.
   const detailQuery = useOrderDetail(detailOrder?.id);
   const orderDetail = detailQuery.data?.id === detailOrder?.id ? detailQuery.data : undefined;

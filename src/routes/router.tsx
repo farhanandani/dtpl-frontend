@@ -23,6 +23,7 @@ import { StockPage } from "../pages/stock/StockPage";
 import { CatalogPage } from "../pages/catalog/CatalogPage";
 import { OrderPage } from "../pages/order/OrderPage";
 import { ReportPage } from "../pages/report/ReportPage";
+import { NotificationPage } from "../pages/notification/NotificationPage";
 // import ProfilePage from "../pages/settings/profile";
 // import PreferencePage from "../pages/settings/preference";
 import { NotFoundPage } from "../pages/error/NotFoundPage";
@@ -105,13 +106,14 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
-                    // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak), serta dashboard dan laporan pembelian/penjualan.
-                    // Superadmin tidak punya akses pesanan.
+                    // Pesanan Saya (dapur) / Pesanan Masuk (tengkulak), dashboard dan laporan pembelian/penjualan,
+                    // serta notifikasi aktivitasnya. Superadmin tidak punya akses pesanan.
                     element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur", "tengkulak"]} />,
                     children: [
                       { path: "dashboard", element: <DashboardPage /> },
                       { path: "pesanan", element: <OrderPage /> },
                       { path: "laporan", element: <ReportPage /> },
+                      { path: "notifikasi", element: <NotificationPage /> },
                     ],
                   },
                 ],

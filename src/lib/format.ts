@@ -1,4 +1,9 @@
-export const formatRupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
+
+dayjs.extend(relativeTime);
+
+export const formatRupiah =(value: number) => `Rp ${value.toLocaleString("id-ID")}`;
 
 export const formatNumber = (value: number) => value.toLocaleString("id-ID");
 
@@ -15,4 +20,10 @@ export const formatEstimatedWeight = (quantity: number, gramPerUnit: number | nu
   if (!gramPerUnit || !quantity) return "";
   const grams = quantity * gramPerUnit;
   return grams >= 1000 ? `± ${formatNumber(Math.round(grams / 10) / 100)} kg` : `± ${formatNumber(grams)} g`;
+};
+
+// Waktu relatif untuk notifikasi, mis. "5 menit yang lalu"; lewat seminggu tampil tanggal dan jam.
+export const formatRelativeTime = (value: string) => {
+  const time = dayjs(value);
+  return dayjs().diff(time, "day") >= 7 ? time.format("D MMM YYYY, HH:mm") : time.fromNow();
 };

@@ -5,11 +5,16 @@ import { LogoutOutlined, UserOutlined } from "@ant-design/icons";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useLogout } from "../../react-query/useAuth";
 import { ROLE_LABEL } from "../../lib/labels";
+import { useRole } from "../../hooks/useRole";
+import { NotificationBell } from "../notification/NotificationBell";
 
 export function Header() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const logout = useLogout();
+  // Notifikasi hanya untuk pihak yang bertransaksi; Superadmin tidak punya akses pesanan.
+  const { isDapurRole, isTengkulak } = useRole();
+  const showNotifications = isAuthenticated && (isDapurRole || isTengkulak);
 
   // Halaman Profile dinonaktifkan sementara, jadi dropdown cuma berisi info akun + Logout.
   const profileMenuItems: MenuProps["items"] = [
@@ -40,11 +45,14 @@ export function Header() {
   ];
 
   const navLinks = isAuthenticated ? (
-    <Dropdown menu={{ items: profileMenuItems }} trigger={["click"]}>
-      <Button loading={logout.isPending} icon={<Avatar size="small" icon={<UserOutlined />} />}>
-        {user?.name}
-      </Button>
-    </Dropdown>
+    <Space size="middle">
+      {showNotifications && <NotificationBell />}
+      <Dropdown menu={{ items: profileMenuItems }} trigger={["click"]}>
+        <Button loading={logout.isPending} icon={<Avatar size="small" icon={<UserOutlined />} />}>
+          {user?.name}
+        </Button>
+      </Dropdown>
+    </Space>
   ) : (
     <Space>
       <Link to="/login">
