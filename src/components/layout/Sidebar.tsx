@@ -20,6 +20,7 @@ import {
   BellOutlined,
   IdcardOutlined,
   BarChartOutlined,
+  AlertOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -29,6 +30,7 @@ import {
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useRole } from "../../hooks/useRole";
 import { useLinkRequests } from "../../react-query/useTengkulak";
+import { useDisputes } from "../../react-query/useDispute";
 
 type MenuItems = NonNullable<MenuProps["items"]>;
 
@@ -44,6 +46,24 @@ const reportItem = {
   key: "/laporan",
   icon: <BarChartOutlined />,
   label: <NavLink to="/laporan">Laporan</NavLink>,
+};
+
+// Lencana jumlah sengketa yang menunggu putusan Superadmin.
+function AdminDisputeMenuLabel() {
+  const waiting = useDisputes({ status: "eskalasi", limit: 1 }).data?.meta.total ?? 0;
+  return (
+    <NavLink to="/sengketa" className="flex items-center justify-between gap-2">
+      Sengketa
+      <Badge count={waiting} size="small" />
+    </NavLink>
+  );
+}
+
+// Sengketa pesanan; Superadmin hanya melihat yang dieskalasi.
+const disputeItem = {
+  key: "/sengketa",
+  icon: <AlertOutlined />,
+  label: <NavLink to="/sengketa">Sengketa</NavLink>,
 };
 
 const usersItem = {
@@ -108,6 +128,11 @@ const adminItems: MenuItems = [
   },
   tengkulakItem,
   {
+    key: "/sengketa",
+    icon: <AlertOutlined />,
+    label: <AdminDisputeMenuLabel />,
+  },
+  {
     key: "master-data",
     icon: <DatabaseOutlined />,
     label: "Master Data",
@@ -146,6 +171,7 @@ const dapurItems: MenuItems = [
     label: <NavLink to="/pesanan">Pesanan Saya</NavLink>,
   },
   reportItem,
+  disputeItem,
   tengkulakItem,
   usersItem,
 ];
@@ -179,6 +205,7 @@ const tengkulakItems: MenuItems = [
     label: <NavLink to="/pesanan">Pesanan Masuk</NavLink>,
   },
   reportItem,
+  disputeItem,
   {
     key: "/permintaan-dapur",
     icon: <BellOutlined />,

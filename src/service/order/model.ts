@@ -31,6 +31,9 @@ export const orderSchema = z.object({
   // Harga dikunci saat pesanan dibuat.
   unitPrice: z.number(),
   totalPrice: z.number(),
+  // Akumulasi koreksi dari sengketa; nilai akhir (finalPrice) = totalPrice - correctionAmount.
+  correctionAmount: z.coerce.number().optional(),
+  finalPrice: z.coerce.number().optional(),
   deliveryDate: z.string(),
   note: z.string().nullable().optional(),
   rejectionReason: z.string().nullable().optional(),

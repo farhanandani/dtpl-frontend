@@ -54,6 +54,55 @@ export const STOCK_MOVEMENT_COLOR: Record<StockMovementType, string> = {
   pesanan_ditolak: "orange",
 };
 
+export type DisputeStatus = "terbuka" | "ditanggapi" | "eskalasi" | "selesai";
+
+export const DISPUTE_STATUS_LABEL: Record<DisputeStatus, string> = {
+  terbuka: "Terbuka",
+  ditanggapi: "Ditanggapi",
+  eskalasi: "Eskalasi",
+  selesai: "Selesai",
+};
+
+export const DISPUTE_STATUS_COLOR: Record<DisputeStatus, string> = {
+  terbuka: "orange",
+  ditanggapi: "blue",
+  eskalasi: "red",
+  selesai: "green",
+};
+
+export const DISPUTE_REASON_LABEL: Record<"jumlah_kurang" | "kualitas_buruk" | "barang_salah" | "lainnya", string> = {
+  jumlah_kurang: "Jumlah kurang",
+  kualitas_buruk: "Kualitas buruk",
+  barang_salah: "Barang salah",
+  lainnya: "Lainnya",
+};
+
+export const DISPUTE_RESOLUTION_LABEL: Record<"koreksi_nilai" | "retur_ganti" | "tidak_dikabulkan", string> = {
+  koreksi_nilai: "Koreksi nilai",
+  retur_ganti: "Retur dan ganti barang",
+  tidak_dikabulkan: "Tidak dikabulkan",
+};
+
+export const DISPUTE_PARTY_LABEL: Record<"dapur" | "tengkulak" | "superadmin", string> = {
+  dapur: "Dapur",
+  tengkulak: "Tengkulak",
+  superadmin: "Superadmin",
+};
+
+export const DISPUTE_PROPOSAL_STATUS_LABEL: Record<"menunggu" | "disetujui" | "ditolak" | "dibatalkan", string> = {
+  menunggu: "Menunggu tanggapan",
+  disetujui: "Disetujui",
+  ditolak: "Ditolak",
+  dibatalkan: "Digantikan usulan baru",
+};
+
+export const DISPUTE_PROPOSAL_STATUS_COLOR: Record<"menunggu" | "disetujui" | "ditolak" | "dibatalkan", string> = {
+  menunggu: "gold",
+  disetujui: "green",
+  ditolak: "red",
+  dibatalkan: "default",
+};
+
 // Halaman pertama setelah login. Dapur & tengkulak ke Dashboard; Superadmin belum punya Dashboard jadi ke Dapur.
 export function homePathFor(roles: Role[]): string {
   if (roles.includes("admin")) return "/kitchen";

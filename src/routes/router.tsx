@@ -25,6 +25,7 @@ import { LinkRequestPage } from "../pages/link-request/LinkRequestPage";
 import { CatalogPage } from "../pages/catalog/CatalogPage";
 import { OrderPage } from "../pages/order/OrderPage";
 import { ReportPage } from "../pages/report/ReportPage";
+import { DisputePage } from "../pages/dispute/DisputePage";
 import { NotificationPage } from "../pages/notification/NotificationPage";
 // import ProfilePage from "../pages/settings/profile";
 // import PreferencePage from "../pages/settings/preference";
@@ -119,6 +120,12 @@ export const router = createBrowserRouter([
                       { path: "laporan", element: <ReportPage /> },
                       { path: "notifikasi", element: <NotificationPage /> },
                     ],
+                  },
+                  {
+                    // Dapur dan tengkulak: sengketa pesanannya (Kepala Dapur hanya baca).
+                    // Superadmin: hanya sengketa yang dieskalasi, untuk diputus.
+                    element: <RoleRoute allow={["admin", "akuntan_dapur", "kepala_dapur", "tengkulak"]} />,
+                    children: [{ path: "sengketa", element: <DisputePage /> }],
                   },
                 ],
               },
