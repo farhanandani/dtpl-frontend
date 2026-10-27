@@ -33,6 +33,9 @@ export const formatEstimatedWeight = (quantity: number, gramPerUnit: number | nu
   return grams >= 1000 ? `± ${formatNumber(Math.round(grams / 10) / 100)} kg` : `± ${formatNumber(grams)} g`;
 };
 
+export const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 // Waktu relatif untuk notifikasi, mis. "5 menit yang lalu"; lewat seminggu tampil tanggal dan jam.
 export const formatRelativeTime = (value: string) => {
   const time = dayjs(value);

@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
 import {
+  AlertOutlined,
   CheckCircleOutlined,
+  CommentOutlined,
   CloseCircleOutlined,
   ExclamationCircleOutlined,
+  FileDoneOutlined,
   InboxOutlined,
+  SafetyCertificateOutlined,
   ShoppingCartOutlined,
+  SolutionOutlined,
+  StopOutlined,
   TruckOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
@@ -18,10 +24,18 @@ export const NOTIFICATION_ICON: Record<NotificationType, { icon: ReactNode; colo
   pesanan_selesai: { icon: <InboxOutlined />, color: "#52c41a" },
   stok_habis: { icon: <ExclamationCircleOutlined />, color: "#ff4d4f" },
   stok_menipis: { icon: <WarningOutlined />, color: "#faad14" },
+  sengketa_dibuka: { icon: <AlertOutlined />, color: "#fa541c" },
+  sengketa_pesan: { icon: <CommentOutlined />, color: "#1677ff" },
+  sengketa_usulan: { icon: <SolutionOutlined />, color: "#faad14" },
+  sengketa_usulan_ditolak: { icon: <StopOutlined />, color: "#ff4d4f" },
+  sengketa_eskalasi: { icon: <SafetyCertificateOutlined />, color: "#cf1322" },
+  sengketa_selesai: { icon: <FileDoneOutlined />, color: "#52c41a" },
 };
 
-// Halaman tujuan saat notifikasi diklik: peringatan stok ke Stok Produk, sisanya ke detail pesanannya.
+// Halaman tujuan saat notifikasi diklik: peringatan stok ke Stok Produk, sengketa ke sengketa pesanannya,
+// sisanya ke detail pesanannya.
 export function notificationLink(notification: Notification): string | null {
   if (notification.type === "stok_habis" || notification.type === "stok_menipis") return "/stok";
+  if (notification.type.startsWith("sengketa_")) return notification.orderId ? `/sengketa?order=${notification.orderId}` : "/sengketa";
   return notification.orderId ? `/pesanan?order=${notification.orderId}` : null;
 }

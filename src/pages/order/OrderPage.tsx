@@ -1,20 +1,24 @@
-import { CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertOutlined, CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
 import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Table, Tabs, Tag, Timeline } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { ReceiveOrderModal } from "./ReceiveOrderModal";
+import { OpenDisputeModal } from "./OpenDisputeModal";
 import { ORDER_VIEW_STATUSES, type Order, type OrderStatus, type OrderView } from "../../service/order/model";
 import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
-import { formatConversion, formatDate, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
+import { formatConversion, formatDate, formatDateTime, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
 
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+// Sengketa hanya untuk pesanan yang barangnya sudah dikirim.
+const canDispute = (order: Order) => order.status === "dikirim" || order.status === "selesai";
+const hasCorrection = (order: Order) => (order.correctionAmount ?? 0) > 0;
 
 const SummaryCard = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
   <div className="rounded-xl border border-gray-200 px-4 py-3">
@@ -53,6 +57,8 @@ export function OrderPage() {
   const { isAkuntan, isKepala, isTengkulak, isDapurRole } = useRole();
   // Kalau user kebetulan punya role dapur dan tengkulak sekaligus, tampilkan sudut pandang dapur.
   const asTengkulak = isTengkulak && !isDapurRole;
+  // Pesanan yang sedang diajukan sengketanya.
+  const [disputingOrder, setDisputingOrder] = useState<Order | null>(null);
 
   const counts = ordersQuery.data?.summary.counts;
   // Status di modal detail ikut data terbaru begitu detail selesai dimuat.
@@ -146,7 +152,20 @@ export function OrderPage() {
         </>
       ),
     },
-    { title: "Total", dataIndex: "totalPrice", align: "right", render: (totalPrice: number) => formatRupiah(totalPrice) },
+    {
+      title: "Total",
+      align: "right",
+      // Setelah koreksi sengketa, nilai akhir yang ditampilkan; total awal dicoret.
+      render: (_, order) =>
+        hasCorrection(order) ? (
+          <>
+            <div>{formatRupiah(order.finalPrice ?? order.totalPrice)}</div>
+            <div className="text-xs text-gray-400 line-through">{formatRupiah(order.totalPrice)}</div>
+          </>
+        ) : (
+          formatRupiah(order.totalPrice)
+        ),
+    },
     { title: "Tgl. Kirim", dataIndex: "deliveryDate", render: (deliveryDate: string) => formatDate(deliveryDate) },
     {
       title: "Status",
@@ -233,9 +252,28 @@ export function OrderPage() {
         open={Boolean(detailOrder)}
         onCancel={() => setDetailOrder(null)}
         footer={
-          <Button type="primary" onClick={() => setDetailOrder(null)}>
-            Tutup
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {shownOrder && canDispute(shownOrder) && (
+              <Link to={`/sengketa?order=${shownOrder.id}`}>
+                <Button>Lihat sengketa</Button>
+              </Link>
+            )}
+            {shownOrder && canDispute(shownOrder) && (isAkuntan || asTengkulak) && (
+              <Button
+                danger
+                icon={<AlertOutlined />}
+                onClick={() => {
+                  setDisputingOrder(shownOrder);
+                  setDetailOrder(null);
+                }}
+              >
+                Ajukan sengketa
+              </Button>
+            )}
+            <Button type="primary" onClick={() => setDetailOrder(null)}>
+              Tutup
+            </Button>
+          </div>
         }
       >
         {shownOrder && (
@@ -257,6 +295,12 @@ export function OrderPage() {
               )}
               <Descriptions.Item label="Harga satuan">{formatRupiah(shownOrder.unitPrice)}</Descriptions.Item>
               <Descriptions.Item label="Total">{formatRupiah(shownOrder.totalPrice)}</Descriptions.Item>
+              {hasCorrection(shownOrder) && (
+                <Descriptions.Item label="Nilai akhir">
+                  <b>{formatRupiah(shownOrder.finalPrice ?? shownOrder.totalPrice)}</b>
+                  <span className="text-xs text-gray-500"> (koreksi sengketa −{formatRupiah(shownOrder.correctionAmount ?? 0)})</span>
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="Tgl. kirim">{formatDate(shownOrder.deliveryDate)}</Descriptions.Item>
               <Descriptions.Item label="Catatan">{shownOrder.note || "-"}</Descriptions.Item>
               <Descriptions.Item label="Dipesan">{formatDateTime(shownOrder.createdAt)}</Descriptions.Item>
@@ -315,6 +359,7 @@ export function OrderPage() {
       </Modal>
 
       <ReceiveOrderModal order={receivingOrder} onClose={closeReceiveModal} />
+      <OpenDisputeModal order={disputingOrder} onClose={() => setDisputingOrder(null)} />
 
       <Modal
         title={`Tolak pesanan ${rejectingOrder?.orderNumber ?? ""}`}
