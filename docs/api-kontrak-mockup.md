@@ -108,19 +108,29 @@ Entity:
 ```jsonc
 {
   "id", "name", "businessType", "phone", "address", "postalCode", "email": "string | null",
-  "hasAccount": true,              // punya user role tengkulak
-  "kitchens": [{ "id", "name" }],  // dapur yang dilayani
-  "catalogProductCount": 4,        // produk isVisible = true
+  "operationalArea": "string | null",   // teks bebas dipisah koma
+  "hasAccount": true,                   // punya user role tengkulak
+  "accountStatus": "aktif | menunggu_aktivasi | nonaktif | null",
+  "kitchens": [{ "id", "name" }],       // dapur yang dilayani
+  "linkedToMyKitchen": true,            // terhubung ke dapur pemanggil
+  "linkRequestStatus": "menunggu | ditolak | null", // permintaan hubung terakhir dapur pemanggil
+  "catalogProductCount": 4,             // produk isVisible = true
   "createdAt", "updatedAt"
 }
 ```
 
 | Method | Path | Siapa | Catatan |
 |---|---|---|---|
-| GET | `/tengkulak?page&limit` | akuntan, kepala | Hanya tengkulak yang terhubung ke dapur pemanggil. |
+| GET | `/tengkulak?page&limit&search&area&masterKategoriId&scope&sort` | admin, akuntan, kepala | Dapur: bawaan `scope=dapur_saya`, `scope=semua` untuk semua tengkulak. Superadmin selalu semua. |
+| GET | `/tengkulak/areas` | admin, akuntan, kepala | Area operasional unik untuk filter. |
 | GET | `/tengkulak/lookup?phone=` | akuntan | Cari di **semua** dapur. `data` berisi entity, atau `null`. |
 | POST | `/tengkulak` | akuntan | Otomatis terhubung ke dapur pemanggil. |
-| POST | `/tengkulak/:id/link-kitchen` | akuntan | Hubungkan tengkulak yang sudah ada ke dapur pemanggil. Kalau dia punya akun, `kitchens` user-nya ikut ditambah. |
+| POST | `/tengkulak/:id/link-kitchen` | akuntan | **Mengirim permintaan**, belum menghubungkan. Tengkulak diberi tahu (aplikasi + email) dan harus menyetujui. Tengkulak tanpa akun atau akunnya nonaktif → 400. Permintaan yang masih menunggu tidak dibuat ulang. |
+| GET | `/tengkulak/me` | tengkulak | Profil tengkulak yang login. |
+| PATCH | `/tengkulak/me` | tengkulak | Ubah profil sendiri (field sama dengan `POST /tengkulak` tanpa `createAccount`, semua opsional). Nama & email akun login ikut berubah. **Dapur tidak bisa mengubah data tengkulak**, juga lewat `PATCH /users/:id` (403, kecuali Superadmin). |
+| GET | `/tengkulak/me/link-requests` | tengkulak | Permintaan hubung, yang `menunggu` paling atas. Item: `{ id, status: "menunggu" \| "diterima" \| "ditolak", kitchen: { id, name, address }, requestedByName, createdAt, respondedAt }`. |
+| PATCH | `/tengkulak/me/link-requests/:id/accept` | tengkulak | Tengkulak terhubung ke dapur peminta. Permintaan yang sudah dijawab → 400. |
+| PATCH | `/tengkulak/me/link-requests/:id/reject` | tengkulak | Dapur boleh mengirim permintaan lagi setelah ditolak. |
 
 `POST /tengkulak` body:
 ```jsonc

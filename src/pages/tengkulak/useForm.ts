@@ -6,7 +6,6 @@ import {
   useLookupTengkulak,
   useTengkulakAreas,
   useTengkulakList,
-  useUpdateTengkulak,
 } from "../../react-query/useTengkulak";
 import { useMasterKategoriList } from "../../react-query/useMasterKategori";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -38,16 +37,14 @@ export function useForm() {
   const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
   const isFiltering = Boolean(debouncedSearch || area || kategoriId);
   const createTengkulak = useCreateTengkulak();
-  const updateTengkulak = useUpdateTengkulak();
   const linkTengkulak = useLinkTengkulak();
   const lookupTengkulak = useLookupTengkulak();
 
   // Tengkulak yang sedang dihubungkan dari daftar hasil pencarian.
   const [linkingId, setLinkingId] = useState<string | null>(null);
 
+  // Dapur hanya bisa menambah tengkulak; data tengkulak diubah oleh tengkulak sendiri.
   const [modalOpen, setModalOpen] = useState(false);
-  // null = mode tambah tengkulak.
-  const [editingTengkulak, setEditingTengkulak] = useState<Tengkulak | null>(null);
   // Disimpan id-nya saja supaya isi dialog detail ikut data terbaru dari auto-refresh.
   const [detailId, setDetailId] = useState<string | null>(null);
   // Tengkulak lain dengan nomor HP yang sama (di dapur ini atau dapur lain).
@@ -102,27 +99,9 @@ export function useForm() {
   };
 
   const openCreateModal = () => {
-    setEditingTengkulak(null);
     form.resetFields();
     form.setFieldsValue({ createAccount: false });
     setDuplicate(null);
-    setModalOpen(true);
-  };
-
-  const openEditModal = (tengkulak: Tengkulak) => {
-    setEditingTengkulak(tengkulak);
-    form.resetFields();
-    form.setFieldsValue({
-      name: tengkulak.name,
-      businessType: tengkulak.businessType,
-      phone: tengkulak.phone,
-      postalCode: tengkulak.postalCode,
-      address: tengkulak.address,
-      email: tengkulak.email ?? undefined,
-      operationalArea: tengkulak.operationalArea ?? undefined,
-    });
-    setDuplicate(null);
-    setDetailId(null);
     setModalOpen(true);
   };
 
@@ -130,11 +109,11 @@ export function useForm() {
 
   const handlePhoneChange = (phone: string) => {
     setDuplicate(null);
-    if (!PHONE_PATTERN.test(phone) || phone === editingTengkulak?.phone) return;
+    if (!PHONE_PATTERN.test(phone)) return;
     lookupTengkulak.mutate(phone, {
       // Abaikan hasil kalau nomornya sudah diganti lagi sebelum respons datang.
       onSuccess: (found) => {
-        if (form.getFieldValue("phone") === phone && found?.id !== editingTengkulak?.id) setDuplicate(found);
+        if (form.getFieldValue("phone") === phone) setDuplicate(found);
       },
     });
   };
@@ -146,20 +125,12 @@ export function useForm() {
 
   const handleSubmit = async (values: TengkulakFormValues) => {
     const { createAccount, ...data } = values;
-    if (editingTengkulak) {
-      await updateTengkulak.mutateAsync({
-        id: editingTengkulak.id,
-        // Area dikosongkan = dihapus.
-        payload: { ...data, email: data.email || undefined, operationalArea: data.operationalArea ?? "" },
-      });
-    } else {
-      await createTengkulak.mutateAsync({
-        ...data,
-        createAccount,
-        email: data.email || undefined,
-        operationalArea: data.operationalArea || undefined,
-      });
-    }
+    await createTengkulak.mutateAsync({
+      ...data,
+      createAccount,
+      email: data.email || undefined,
+      operationalArea: data.operationalArea || undefined,
+    });
     closeModal();
   };
 
@@ -185,9 +156,7 @@ export function useForm() {
     handleLinkFromList,
     form,
     modalOpen,
-    editingTengkulak,
     openCreateModal,
-    openEditModal,
     closeModal,
     detail,
     openDetail: (tengkulak: Tengkulak) => setDetailId(tengkulak.id),
@@ -197,6 +166,6 @@ export function useForm() {
     handleLink,
     isLinking: linkTengkulak.isPending,
     handleSubmit,
-    isSaving: createTengkulak.isPending || updateTengkulak.isPending,
+    isSaving: createTengkulak.isPending,
   };
 }

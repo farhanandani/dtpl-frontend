@@ -1,5 +1,5 @@
-import { EditOutlined, EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined, SyncOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Segmented, Select, Table, Tag, Tooltip } from "antd";
+import { EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined, SyncOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Popconfirm, Segmented, Select, Table, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak, type TengkulakScope, type TengkulakSort } from "../../service/tengkulak/model";
@@ -44,6 +44,40 @@ function AreaTags({ value }: { value?: string | null }) {
   );
 }
 
+// Hubungan tengkulak dengan dapur pemanggil, termasuk permintaan yang belum dijawab.
+function LinkStatusTag({ tengkulak }: { tengkulak: Tengkulak }) {
+  if (tengkulak.linkedToMyKitchen) return <Tag color="blue">Terhubung</Tag>;
+  if (tengkulak.linkRequestStatus === "menunggu") return <Tag color="gold">Menunggu persetujuan</Tag>;
+  if (tengkulak.linkRequestStatus === "ditolak") return <Tag color="red">Ditolak</Tag>;
+  return <Tag>Belum terhubung</Tag>;
+}
+
+function LinkButton({ tengkulak, loading, onConfirm }: { tengkulak: Tengkulak; loading: boolean; onConfirm: () => void }) {
+  const label = tengkulak.linkRequestStatus === "ditolak" ? "Minta lagi" : "Hubungkan";
+  if (!tengkulak.hasAccount) {
+    return (
+      <Tooltip title="Tengkulak ini belum punya akun login, jadi belum bisa menyetujui permintaan hubung">
+        <Button size="small" icon={<LinkOutlined />} disabled>
+          {label}
+        </Button>
+      </Tooltip>
+    );
+  }
+  return (
+    <Popconfirm
+      title={`Kirim permintaan ke ${tengkulak.name}?`}
+      description="Tengkulak akan diberi tahu lewat aplikasi dan email. Terhubung ke dapur Anda setelah ia menyetujui."
+      okText="Kirim permintaan"
+      cancelText="Batal"
+      onConfirm={onConfirm}
+    >
+      <Button size="small" icon={<LinkOutlined />} loading={loading}>
+        {label}
+      </Button>
+    </Popconfirm>
+  );
+}
+
 const SCOPE_OPTIONS: { value: TengkulakScope; label: string }[] = [
   { value: "dapur_saya", label: "Dapur saya" },
   { value: "semua", label: "Semua tengkulak" },
@@ -77,9 +111,7 @@ export function TengkulakPage() {
     handleLinkFromList,
     form,
     modalOpen,
-    editingTengkulak,
     openCreateModal,
-    openEditModal,
     closeModal,
     detail,
     openDetail,
@@ -163,30 +195,22 @@ export function TengkulakPage() {
       ? [
           {
             title: "Dapur Saya",
-            render: (_: unknown, tengkulak: Tengkulak) =>
-              tengkulak.linkedToMyKitchen ? <Tag color="blue">Terhubung</Tag> : <Tag>Belum terhubung</Tag>,
+            render: (_: unknown, tengkulak: Tengkulak) => <LinkStatusTag tengkulak={tengkulak} />,
           },
         ]
       : []),
     {
       title: "Aksi",
       fixed: "right",
-      width: searchingAll && isAkuntan ? 140 : isAkuntan ? 90 : 70,
+      width: searchingAll && isAkuntan ? 150 : 70,
       render: (_, tengkulak, index) => (
         <div className="flex gap-1">
           <Tooltip title="Detail">
             <Button size="small" icon={<EyeOutlined />} onClick={() => openDetail(tengkulak)} {...guideFirst(index, "tengkulak-detail")} />
           </Tooltip>
-          {/* Hanya tengkulak di dapur sendiri yang bisa diubah; yang lain dihubungkan dulu. */}
-          {isAkuntan && tengkulak.linkedToMyKitchen && (
-            <Tooltip title="Ubah data">
-              <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(tengkulak)} />
-            </Tooltip>
-          )}
-          {isAkuntan && !tengkulak.linkedToMyKitchen && (
-            <Button size="small" icon={<LinkOutlined />} loading={linkingId === tengkulak.id} onClick={() => handleLinkFromList(tengkulak)}>
-              Hubungkan
-            </Button>
+          {/* Data tengkulak hanya diubah tengkulak sendiri. Dapur hanya bisa meminta terhubung. */}
+          {isAkuntan && !tengkulak.linkedToMyKitchen && tengkulak.linkRequestStatus !== "menunggu" && (
+            <LinkButton tengkulak={tengkulak} loading={linkingId === tengkulak.id} onConfirm={() => handleLinkFromList(tengkulak)} />
           )}
         </div>
       ),
@@ -243,7 +267,7 @@ export function TengkulakPage() {
           {
             target: "tengkulak-detail",
             title: "Detail",
-            description: isAkuntan ? "Lihat kontak, alamat, dan dapur yang terhubung. Ikon pensil untuk mengubah datanya." : "Lihat kontak, alamat, dan dapur yang terhubung.",
+            description: "Lihat kontak, alamat, dan dapur yang terhubung. Data tengkulak hanya bisa diubah oleh tengkulak itu sendiri.",
           },
           { target: "tengkulak-live", title: "Diperbarui otomatis", description: "Daftar dimuat ulang sendiri setiap 15 detik, jadi perubahan data tengkulak langsung terlihat." },
         ]}
@@ -343,13 +367,17 @@ export function TengkulakPage() {
               )}
             </Descriptions.Item>
             <Descriptions.Item label="Produk di katalog">{detail.catalogProductCount} produk</Descriptions.Item>
-            {!isAdmin && <Descriptions.Item label="Dapur saya">{detail.linkedToMyKitchen ? "Terhubung" : "Belum terhubung"}</Descriptions.Item>}
+            {!isAdmin && (
+              <Descriptions.Item label="Dapur saya">
+                <LinkStatusTag tengkulak={detail} />
+              </Descriptions.Item>
+            )}
           </Descriptions>
         )}
       </Modal>
 
       <Modal
-        title={editingTengkulak ? "Ubah Data Tengkulak" : "Tambah Tengkulak"}
+        title="Tambah Tengkulak"
         open={modalOpen}
         onCancel={closeModal}
         onOk={() => form.submit()}
@@ -358,7 +386,7 @@ export function TengkulakPage() {
         width={640}
       >
         {duplicate &&
-          (duplicateInMyKitchen || editingTengkulak ? (
+          (duplicateInMyKitchen ? (
             <Alert
               className="mb-3"
               type="warning"
@@ -377,21 +405,24 @@ export function TengkulakPage() {
               showIcon
               title={
                 <span>
-                  <b>{duplicate.name}</b> ({duplicate.businessType}) sudah terdaftar di dapur lain. Hubungkan ke dapur Anda tanpa mengisi ulang
-                  data.
+                  <b>{duplicate.name}</b> ({duplicate.businessType}) sudah terdaftar di dapur lain.{" "}
+                  {duplicate.linkRequestStatus === "menunggu"
+                    ? "Permintaan hubung sudah dikirim dan menunggu persetujuan tengkulak."
+                    : duplicate.hasAccount
+                      ? "Kirim permintaan hubung; tengkulak terhubung ke dapur Anda setelah menyetujuinya."
+                      : "Tengkulak ini belum punya akun login, jadi belum bisa menyetujui permintaan hubung."}
                 </span>
               }
               action={
-                <Button size="small" type="primary" loading={isLinking} onClick={() => handleLink(duplicate)}>
-                  Hubungkan ke dapur ini
-                </Button>
+                duplicate.hasAccount &&
+                duplicate.linkRequestStatus !== "menunggu" && (
+                  <Button size="small" type="primary" loading={isLinking} onClick={() => handleLink(duplicate)}>
+                    Kirim permintaan
+                  </Button>
+                )
               }
             />
           ))}
-
-        {editingTengkulak?.hasAccount && (
-          <Alert className="mb-3" type="info" showIcon title="Tengkulak ini punya akun login. Nama dan email akunnya ikut berubah." />
-        )}
 
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <div className={twoColumns}>
@@ -415,7 +446,7 @@ export function TengkulakPage() {
                 {
                   validator: () =>
                     duplicate
-                      ? Promise.reject(new Error(editingTengkulak ? "Nomor HP sudah dipakai tengkulak lain" : "Nomor HP sudah terdaftar. Gunakan tombol Hubungkan di atas."))
+                      ? Promise.reject(new Error("Nomor HP sudah terdaftar. Gunakan tombol di atas."))
                       : Promise.resolve(),
                 },
               ]}
@@ -454,23 +485,24 @@ export function TengkulakPage() {
             dependencies={["createAccount"]}
             rules={[
               { type: "email", message: "Format email tidak valid" },
-              { required: Boolean(createAccount) || Boolean(editingTengkulak?.hasAccount), message: "Email wajib diisi untuk akun login" },
+              { required: Boolean(createAccount), message: "Email wajib diisi untuk akun login" },
             ]}
           >
             <Input />
           </Form.Item>
 
-          {/* Akun login hanya bisa dibuat saat menambah tengkulak. */}
-          {!editingTengkulak && (
-            <Form.Item
-              name="createAccount"
-              valuePropName="checked"
-              className="mb-0"
-              extra={createAccount ? "Email wajib diisi. Link aktivasi dikirim ke email tengkulak, ia membuat password sendiri." : undefined}
-            >
-              <Checkbox>Buatkan akun login untuk tengkulak ini</Checkbox>
-            </Form.Item>
-          )}
+          <Form.Item
+            name="createAccount"
+            valuePropName="checked"
+            className="mb-0"
+            extra={
+              createAccount
+                ? "Email wajib diisi. Link aktivasi dikirim ke email tengkulak, ia membuat password sendiri."
+                : "Tanpa akun, tengkulak tidak bisa mengubah datanya sendiri atau menyetujui permintaan dari dapur lain."
+            }
+          >
+            <Checkbox>Buatkan akun login untuk tengkulak ini</Checkbox>
+          </Form.Item>
         </Form>
       </Modal>
     </div>

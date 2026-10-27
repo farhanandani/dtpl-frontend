@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Drawer, Menu, type MenuProps } from "antd";
+import { Badge, Drawer, Menu, type MenuProps } from "antd";
 import {
   DashboardOutlined,
   // Ikon menu Settings/Files disembunyikan sementara bareng item-itemnya di bawah.
@@ -17,6 +17,8 @@ import {
   TruckOutlined,
   InboxOutlined,
   StockOutlined,
+  BellOutlined,
+  IdcardOutlined,
   BarChartOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
@@ -26,6 +28,7 @@ import {
 } from "@ant-design/icons";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useRole } from "../../hooks/useRole";
+import { useLinkRequests } from "../../react-query/useTengkulak";
 
 type MenuItems = NonNullable<MenuProps["items"]>;
 
@@ -147,6 +150,17 @@ const dapurItems: MenuItems = [
   usersItem,
 ];
 
+// Lencana jumlah permintaan dapur yang belum dijawab, sebagai notifikasi di aplikasi.
+function LinkRequestMenuLabel() {
+  const pendingCount = (useLinkRequests().data ?? []).filter((request) => request.status === "menunggu").length;
+  return (
+    <NavLink to="/permintaan-dapur" className="flex items-center justify-between gap-2">
+      Permintaan Dapur
+      <Badge count={pendingCount} size="small" />
+    </NavLink>
+  );
+}
+
 const tengkulakItems: MenuItems = [
   dashboardItem,
   {
@@ -165,6 +179,16 @@ const tengkulakItems: MenuItems = [
     label: <NavLink to="/pesanan">Pesanan Masuk</NavLink>,
   },
   reportItem,
+  {
+    key: "/permintaan-dapur",
+    icon: <BellOutlined />,
+    label: <LinkRequestMenuLabel />,
+  },
+  {
+    key: "/profil",
+    icon: <IdcardOutlined />,
+    label: <NavLink to="/profil">Profil</NavLink>,
+  },
 ];
 
 function menuFor({ isAdmin, isDapurRole, isTengkulak }: { isAdmin: boolean; isDapurRole: boolean; isTengkulak: boolean }): MenuItems {

@@ -3,10 +3,12 @@ import { api } from "../../lib/request";
 import type { ApiSuccess } from "../../lib/api-envelope";
 import {
   createTengkulakPayloadSchema,
+  linkRequestSchema,
   paginatedTengkulakSchema,
   tengkulakSchema,
   updateTengkulakPayloadSchema,
   type CreateTengkulakPayload,
+  type LinkRequest,
   type PaginatedTengkulak,
   type Tengkulak,
   type TengkulakListParams,
@@ -37,15 +39,32 @@ export const tengkulakService = {
     return tengkulakSchema.parse(response.data.data);
   },
 
-  async update(id: string, payload: UpdateTengkulakPayload): Promise<Tengkulak> {
-    const validPayload = updateTengkulakPayloadSchema.parse(payload);
-    const response = await api.patch<ApiSuccess<Tengkulak>>(`/tengkulak/${id}`, validPayload);
-    return tengkulakSchema.parse(response.data.data);
-  },
-
-  // Hubungkan tengkulak yang sudah terdaftar di dapur lain ke dapur pemanggil.
+  // Kirim permintaan hubung ke tengkulak. Tengkulak terhubung ke dapur pemanggil setelah menyetujui.
   async linkToMyKitchen(id: string): Promise<Tengkulak> {
     const response = await api.post<ApiSuccess<Tengkulak>>(`/tengkulak/${id}/link-kitchen`);
     return tengkulakSchema.parse(response.data.data);
+  },
+
+  // Profil tengkulak yang login. Data tengkulak hanya bisa diubah tengkulak sendiri.
+  async getMe(): Promise<Tengkulak> {
+    const response = await api.get<ApiSuccess<Tengkulak>>("/tengkulak/me");
+    return tengkulakSchema.parse(response.data.data);
+  },
+
+  async updateMe(payload: UpdateTengkulakPayload): Promise<Tengkulak> {
+    const validPayload = updateTengkulakPayloadSchema.parse(payload);
+    const response = await api.patch<ApiSuccess<Tengkulak>>("/tengkulak/me", validPayload);
+    return tengkulakSchema.parse(response.data.data);
+  },
+
+  // Permintaan hubung dari dapur, yang menunggu jawaban paling atas.
+  async getLinkRequests(): Promise<LinkRequest[]> {
+    const response = await api.get<ApiSuccess<LinkRequest[]>>("/tengkulak/me/link-requests");
+    return z.array(linkRequestSchema).parse(response.data.data);
+  },
+
+  async respondLinkRequest(id: string, accept: boolean): Promise<LinkRequest> {
+    const response = await api.patch<ApiSuccess<LinkRequest>>(`/tengkulak/me/link-requests/${id}/${accept ? "accept" : "reject"}`);
+    return linkRequestSchema.parse(response.data.data);
   },
 };
