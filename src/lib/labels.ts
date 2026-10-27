@@ -1,4 +1,5 @@
 import type { Role } from "../store/useAuthStore";
+import type { PenawaranStatus, PermintaanStatus } from "../service/permintaan/model";
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "Superadmin",
@@ -36,6 +37,35 @@ export const ORDER_STATUS_COLOR: Record<OrderStatus, string> = {
   dikirim: "purple",
   selesai: "green",
   ditolak: "red",
+};
+
+// Permintaan kebutuhan dapur (open tender) dan penawaran tengkulak.
+export const PERMINTAAN_STATUS_LABEL: Record<PermintaanStatus, string> = {
+  terbuka: "Terbuka",
+  terpenuhi: "Terpenuhi",
+  dibatalkan: "Dibatalkan",
+  kedaluwarsa: "Kedaluwarsa",
+};
+
+export const PERMINTAAN_STATUS_COLOR: Record<PermintaanStatus, string> = {
+  terbuka: "blue",
+  terpenuhi: "green",
+  dibatalkan: "default",
+  kedaluwarsa: "orange",
+};
+
+export const PENAWARAN_STATUS_LABEL: Record<PenawaranStatus, string> = {
+  diajukan: "Diajukan",
+  dipilih: "Dipilih",
+  ditolak: "Ditolak",
+  ditarik: "Ditarik",
+};
+
+export const PENAWARAN_STATUS_COLOR: Record<PenawaranStatus, string> = {
+  diajukan: "blue",
+  dipilih: "green",
+  ditolak: "red",
+  ditarik: "default",
 };
 
 export type StockMovementType = "stok_awal" | "panen" | "pesanan" | "pesanan_ditolak";

@@ -20,6 +20,7 @@ import {
   BellOutlined,
   IdcardOutlined,
   BarChartOutlined,
+  AuditOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -145,6 +146,12 @@ const dapurItems: MenuItems = [
     icon: <FileTextOutlined />,
     label: <NavLink to="/pesanan">Pesanan Saya</NavLink>,
   },
+  {
+    // Open tender saat bahan tidak tersedia di katalog.
+    key: "/permintaan-kebutuhan",
+    icon: <AuditOutlined />,
+    label: <NavLink to="/permintaan-kebutuhan">Permintaan Kebutuhan</NavLink>,
+  },
   reportItem,
   tengkulakItem,
   usersItem,
@@ -177,6 +184,12 @@ const tengkulakItems: MenuItems = [
     key: "/pesanan",
     icon: <FileTextOutlined />,
     label: <NavLink to="/pesanan">Pesanan Masuk</NavLink>,
+  },
+  {
+    // Permintaan kebutuhan terbuka dari semua dapur (open tender), terpisah dari permintaan hubung di bawah.
+    key: "/kebutuhan-dapur",
+    icon: <AuditOutlined />,
+    label: <NavLink to="/kebutuhan-dapur">Kebutuhan Dapur</NavLink>,
   },
   reportItem,
   {
