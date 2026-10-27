@@ -54,12 +54,19 @@ export const STOCK_MOVEMENT_COLOR: Record<StockMovementType, string> = {
   pesanan_ditolak: "orange",
 };
 
-// Halaman pertama setelah login, beda per role.
+// Halaman pertama setelah login. Dapur & tengkulak ke Dashboard; Superadmin belum punya Dashboard jadi ke Dapur.
 export function homePathFor(roles: Role[]): string {
   if (roles.includes("admin")) return "/kitchen";
-  if (roles.includes("akuntan_dapur") || roles.includes("kepala_dapur")) return "/katalog";
-  if (roles.includes("tengkulak")) return "/produk";
+  if (roles.includes("akuntan_dapur") || roles.includes("kepala_dapur") || roles.includes("tengkulak")) return "/dashboard";
   return "/login";
+}
+
+// Label tombol "kembali" di halaman 404/403, sesuai tujuan homePathFor.
+export function homeLabelFor(roles: Role[]): string {
+  const path = homePathFor(roles);
+  if (path === "/dashboard") return "Kembali ke Dashboard";
+  if (path === "/kitchen") return "Kembali ke halaman Dapur";
+  return "Kembali ke halaman masuk";
 }
 
 // Minimal 8 karakter, memuat huruf dan angka.
