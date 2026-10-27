@@ -33,6 +33,8 @@ export const orderSchema = z.object({
   totalPrice: z.number(),
   deliveryDate: z.string(),
   note: z.string().nullable().optional(),
+  // Terisi kalau pesanan terbentuk dari penawaran terpilih atas permintaan kebutuhan dapur.
+  permintaanId: z.string().nullable().optional(),
   rejectionReason: z.string().nullable().optional(),
   // Diisi dapur saat konfirmasi penerimaan; null sebelum selesai.
   receivedQuantity: z.number().nullable().optional(),

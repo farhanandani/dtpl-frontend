@@ -26,6 +26,8 @@ import { CatalogPage } from "../pages/catalog/CatalogPage";
 import { OrderPage } from "../pages/order/OrderPage";
 import { ReportPage } from "../pages/report/ReportPage";
 import { NotificationPage } from "../pages/notification/NotificationPage";
+import { PermintaanPage } from "../pages/permintaan/PermintaanPage";
+import { KebutuhanDapurPage } from "../pages/kebutuhan-dapur/KebutuhanDapurPage";
 // import ProfilePage from "../pages/settings/profile";
 // import PreferencePage from "../pages/settings/preference";
 import { NotFoundPage } from "../pages/error/NotFoundPage";
@@ -93,7 +95,11 @@ export const router = createBrowserRouter([
                   },
                   {
                     element: <RoleRoute allow={["akuntan_dapur", "kepala_dapur"]} />,
-                    children: [{ path: "katalog", element: <CatalogPage /> }],
+                    children: [
+                      { path: "katalog", element: <CatalogPage /> },
+                      // Open tender: dapur membuka permintaan dan memilih penawaran tengkulak.
+                      { path: "permintaan-kebutuhan", element: <PermintaanPage /> },
+                    ],
                   },
                   {
                     // Superadmin memantau semua tengkulak (baca saja); dapur melihat tengkulak dapurnya.
@@ -106,6 +112,8 @@ export const router = createBrowserRouter([
                       { path: "produk", element: <ProductPage /> },
                       { path: "stok", element: <StockPage /> },
                       { path: "permintaan-dapur", element: <LinkRequestPage /> },
+                      // Permintaan kebutuhan terbuka dari semua dapur dan penawaran tengkulak.
+                      { path: "kebutuhan-dapur", element: <KebutuhanDapurPage /> },
                       { path: "profil", element: <ProfilPage /> },
                     ],
                   },

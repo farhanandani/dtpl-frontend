@@ -118,7 +118,20 @@ export function OrderPage() {
   );
 
   const columns: TableColumnsType<Order> = [
-    { title: "No. Pesanan", dataIndex: "orderNumber", render: (orderNumber: string) => <b>{orderNumber}</b> },
+    {
+      title: "No. Pesanan",
+      render: (_, order) => (
+        <>
+          <b>{order.orderNumber}</b>
+          {/* Pesanan dari penawaran terpilih atas permintaan kebutuhan dapur. */}
+          {order.permintaanId && (
+            <Tag color="cyan" className="ml-2">
+              Dari permintaan
+            </Tag>
+          )}
+        </>
+      ),
+    },
     asTengkulak ? { title: "Dapur", dataIndex: "kitchenName" } : { title: "Tengkulak", dataIndex: "tengkulakName" },
     { title: "Produk", dataIndex: "productName" },
     {
@@ -316,7 +329,8 @@ export function OrderPage() {
           <Form.Item
             name="reason"
             label="Alasan penolakan"
-            extra="Stok yang tertahan akan dikembalikan."
+            // Pesanan dari permintaan kebutuhan tidak memotong stok, jadi tidak ada yang dikembalikan.
+            extra={rejectingOrder?.permintaanId ? undefined : "Stok yang tertahan akan dikembalikan."}
             rules={[{ required: true, whitespace: true, message: "Alasan penolakan wajib diisi" }]}
           >
             <Input.TextArea rows={3} placeholder="mis. stok tidak mencukupi untuk tanggal tersebut" />
