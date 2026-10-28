@@ -1,18 +1,27 @@
 import { Outlet } from "react-router-dom";
-import { Header } from "../components/layout/Header";
-import { Sidebar } from "../components/layout/Sidebar";
+import { MobileShell, Sidebar } from "../components/layout/Sidebar";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 export function DashboardLayout() {
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return (
+      <MobileShell>
+        <Outlet />
+      </MobileShell>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <div className="flex flex-1 flex-col md:flex-row">
-        <Sidebar />
-        {/* min-w-0: tabel lebar menggulir di dalam tabelnya, bukan melebarkan seluruh halaman. */}
-        <main className="min-w-0 flex-1 p-6">
+    <div className="flex min-h-screen">
+      <Sidebar />
+      {/* min-w-0: tabel lebar menggulir di dalam tabelnya, bukan melebarkan seluruh halaman. */}
+      <main className="min-w-0 flex-1 px-8 py-8">
+        <div className="mx-auto max-w-[1280px]">
           <Outlet />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

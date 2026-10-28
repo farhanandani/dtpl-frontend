@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Alert, Empty, Progress, Result, Segmented, Spin, Table, Tag } from "antd";
+import { Alert, Empty, Progress, Result, Segmented, Spin, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { ArrowDownOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import { PERIOD_OPTIONS, useForm } from "./useForm";
@@ -12,13 +12,14 @@ import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL } from "../../lib/labels";
 import { formatDate, formatNumber, formatRupiah } from "../../lib/format";
 import { getErrorMessage } from "../../react-query/handle-error";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const STATUS_ORDER: OrderStatus[] = ["menunggu", "diproses", "dikirim", "selesai", "ditolak"];
 
 // Warna batang status, senada dengan warna Tag status pesanan.
 const STATUS_BAR_COLOR: Record<OrderStatus, string> = {
   menunggu: "#fa8c16",
-  diproses: "#1677ff",
+  diproses: "#2E7D8C",
   dikirim: "#722ed1",
   selesai: "#16a34a",
   ditolak: "#dc2626",
@@ -228,7 +229,7 @@ export function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-guide="dashboard-top">
           <Panel title={isPenjualan ? "Produk terlaris" : "Produk paling banyak dibeli"}>
-            <Table
+            <ResponsiveTable
               rowKey="productId"
               size="small"
               pagination={false}
@@ -239,7 +240,7 @@ export function DashboardPage() {
             />
           </Panel>
           <Panel title={isPenjualan ? "Dapur pembeli teratas" : "Tengkulak pemasok teratas"}>
-            <Table
+            <ResponsiveTable
               rowKey="id"
               size="small"
               pagination={false}

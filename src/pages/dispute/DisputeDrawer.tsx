@@ -51,7 +51,7 @@ interface EntryCardProps {
 function EntryCard({ dispute, party, authorName, postedAt, tone, children }: EntryCardProps) {
   const isMine = party === dispute.myParty;
   return (
-    <div className={`rounded-lg border px-3 py-2 ${tone ?? (isMine ? "border-sky-200 bg-sky-50" : "border-gray-200 bg-white")}`}>
+    <div className={`rounded-lg border px-3 py-2 ${tone ?? (isMine ? "border-[#CBDAC2] bg-[#E9F0E3]" : "border-gray-200 bg-white")}`}>
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
         <Tag color={PARTY_COLOR[party]} className="m-0">
           {partyName(party, dispute)}

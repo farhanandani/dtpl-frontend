@@ -8,7 +8,8 @@ import { useMarkAllNotificationsRead, useNotifications, useUnreadNotificationCou
 const PREVIEW_LIMIT = 5;
 
 // Lonceng di header: badge jumlah belum dibaca dan beberapa notifikasi terbaru.
-export function NotificationBell() {
+// tone="dark" untuk latar hijau ladang (sidebar & bar atas HP).
+export function NotificationBell({ tone = "light" }: { tone?: "light" | "dark" }) {
   const [open, setOpen] = useState(false);
   const unreadQuery = useUnreadNotificationCount();
   // Daftar hanya diambil saat popover dibuka.
@@ -51,7 +52,7 @@ export function NotificationBell() {
   return (
     <Popover content={content} trigger="click" placement="bottomRight" open={open} onOpenChange={setOpen} arrow={false}>
       <Badge count={unread} size="small" overflowCount={99} offset={[-4, 4]}>
-        <Button type="text" shape="circle" icon={<BellOutlined className="text-lg" />} aria-label={`Notifikasi, ${unread} belum dibaca`} />
+        <Button type="text" shape="circle" icon={<BellOutlined className="text-lg" style={tone === "dark" ? { color: "#F5F6EE" } : undefined} />} aria-label={`Notifikasi, ${unread} belum dibaca`} />
       </Badge>
     </Popover>
   );

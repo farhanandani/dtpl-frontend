@@ -1,5 +1,5 @@
 import { EyeOutlined, LinkOutlined, PlusOutlined, SearchOutlined, SyncOutlined } from "@ant-design/icons";
-import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Popconfirm, Segmented, Select, Table, Tag, Tooltip } from "antd";
+import { Alert, Button, Checkbox, Descriptions, Empty, Form, Input, Modal, Popconfirm, Segmented, Select, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { PHONE_PATTERN, POSTAL_CODE_PATTERN, type Tengkulak, type TengkulakScope, type TengkulakSort } from "../../service/tengkulak/model";
@@ -9,6 +9,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { TENGKULAK_REFRESH_MS } from "../../react-query/useTengkulak";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const digitsOnly = (value?: string) => (value ?? "").replace(/\D/g, "");
 
@@ -280,7 +281,7 @@ export function TengkulakPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5" data-guide="tengkulak-filter">
+        <div className="ph-filters flex flex-wrap items-center gap-2.5" data-guide="tengkulak-filter">
           {!isAdmin && <Segmented options={SCOPE_OPTIONS} value={scope} onChange={handleScopeChange} />}
           <Input
             className="max-w-xs"
@@ -311,7 +312,7 @@ export function TengkulakPage() {
         </Tooltip>
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={tengkulakQuery.data?.items}

@@ -1,5 +1,5 @@
 import { HistoryOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
-import { Alert, Button, Drawer, Form, InputNumber, Modal, Segmented, Table, Tag, Tooltip } from "antd";
+import { Alert, Button, Drawer, Form, InputNumber, Modal, Segmented, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm, type StockFilter } from "./useForm";
 import type { Product, StockMovement } from "../../service/product/model";
@@ -11,6 +11,7 @@ import { StockStatusTag } from "../../components/stock/StockStatusTag";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { formatNumber } from "../../lib/format";
 import { STOCK_MOVEMENT_COLOR, STOCK_MOVEMENT_LABEL } from "../../lib/labels";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const formatDateTime = (value: string) =>
   new Date(value).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -165,7 +166,7 @@ export function StockPage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={productsQuery.data?.items}
@@ -221,7 +222,7 @@ export function StockPage() {
                 {formatNumber(historyProduct.stock)} {historyProduct.masterSatuanSymbol}
               </b>
             </div>
-            <Table
+            <ResponsiveTable
               rowKey="id"
               size="small"
               columns={historyColumns}

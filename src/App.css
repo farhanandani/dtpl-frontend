@@ -1,1 +1,111 @@
+/* antd di antara base dan utilities: menimpa preflight Tailwind, tapi kalah dari utility class. */
+@layer theme, base, antd, components, utilities;
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/nunito-sans";
+
+/* Palet "Kebun" — sama dengan `palette` di src/lib/theme.ts. */
+:root {
+  --ph-ladang: #22402a;
+  --ph-ladang-terang: #2c5236;
+  --ph-daun: #3e6b47;
+  --ph-matahari: #f2b544;
+  --ph-embun: #f5f6ee;
+  --ph-tanah: #6b5b4b;
+  --ph-tinta: #1f2a22;
+  --ph-garis: #e2e5d6;
+  --ph-font-display: "Nunito Variable", "Nunito", system-ui, sans-serif;
+}
+
+@theme {
+  --font-display: "Nunito Variable", "Nunito", system-ui, sans-serif;
+  --color-ladang: #22402a;
+  --color-daun: #3e6b47;
+  --color-matahari: #f2b544;
+  --color-embun: #f5f6ee;
+  --color-tanah: #6b5b4b;
+  --color-tinta: #1f2a22;
+  --color-garis: #e2e5d6;
+}
+
+body {
+  background: var(--ph-embun);
+  color: var(--ph-tinta);
+  font-family: "Nunito Sans Variable", "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fokus keyboard selalu terlihat, termasuk di sidebar gelap. */
+:where(a, button, [role="menuitem"], [tabindex]):focus-visible {
+  outline: 2px solid var(--ph-matahari);
+  outline-offset: 2px;
+}
+
+/* Ruang untuk tab bar bawah di HP, termasuk area aman (notch/home indicator). */
+.ph-bottom-nav-space {
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+/* Judul di modal & drawer memakai huruf display yang sama dengan judul halaman. */
+.ant-modal-title,
+.ant-drawer-title {
+  font-family: var(--ph-font-display);
+  font-weight: 800;
+}
+
+/* Segmented status (Semua / Menunggu / ...) bisa lebih lebar dari layar: digulir tanpa scrollbar. */
+.ant-segmented {
+  scrollbar-width: none;
+}
+.ant-segmented::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Baris filter: pencarian selebar layar, pilihan lain dua kolom. */
+  .ph-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ph-filters > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+  }
+  .ph-filters > .ant-input-affix-wrapper,
+  .ph-filters > .ant-input-search,
+  .ph-filters > .ant-segmented,
+  .ph-filters > .ant-checkbox-wrapper {
+    grid-column: 1 / -1;
+  }
+  .ph-filters > .ant-segmented .ant-segmented-item {
+    flex: 1;
+  }
+
+  /* Tombol kecil di kartu dan tabel tetap cukup besar untuk jari. */
+  main .ant-btn-sm {
+    height: 34px;
+    padding-inline: 12px;
+  }
+
+  /* Modal memenuhi lebar layar dengan margin tipis, isinya bisa digulir. */
+  .ant-modal {
+    max-width: calc(100vw - 24px) !important;
+    margin-inline: auto;
+    top: 12px;
+    padding-bottom: 12px;
+  }
+  .ant-modal .ant-modal-container {
+    padding: 20px 16px;
+  }
+  .ant-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .ant-modal-footer > .ant-btn {
+    margin-inline-start: 0 !important;
+  }
+}

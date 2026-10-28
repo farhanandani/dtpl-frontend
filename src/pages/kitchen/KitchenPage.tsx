@@ -1,10 +1,11 @@
 import { DeleteOutlined, EditOutlined, EnvironmentOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Form, Input, Modal, Popconfirm, Radio, Select, Table, Tag, Tooltip } from "antd";
+import { Alert, Button, Form, Input, Modal, Popconfirm, Radio, Select, Tag, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { Kitchen, KitchenMember } from "../../service/kitchen/model";
 import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 // Palet warna lembut untuk avatar inisial, dipilih berdasarkan id supaya konsisten antar render.
 const AVATAR_PALETTE = [
@@ -133,7 +134,7 @@ export function KitchenPage() {
           <Tooltip title="Edit">
             <Button
               size="small"
-              icon={<EditOutlined style={{ color: "#2563eb" }} />}
+              icon={<EditOutlined />}
               style={{ borderColor: "#bfdbfe" }}
               onClick={() => openEditModal(kitchen)}
             />
@@ -174,7 +175,7 @@ export function KitchenPage() {
         }
       />
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={kitchensQuery.data?.items}

@@ -49,7 +49,7 @@ export function TrendChart({ points, metric }: { points: DashboardTrendPoint[]; 
             >
               <div className="flex h-full flex-1 cursor-default items-end hover:bg-gray-50">
                 <div
-                  className="w-full rounded-t bg-blue-500 hover:bg-blue-600"
+                  className="w-full rounded-t bg-daun hover:bg-ladang"
                   // Nilai kecil tetap terlihat sebagai garis tipis.
                   style={{ height: value === 0 ? 0 : `max(${(value / max) * 100}%, 2px)` }}
                 />

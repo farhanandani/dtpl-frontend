@@ -8,7 +8,7 @@ import {
   SearchOutlined,
   StopOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Avatar, Button, Checkbox, Form, Input, Modal, Select, Table, Tag, Tooltip } from "antd";
+import { Alert, App, Avatar, Button, Checkbox, Form, Input, Modal, Select, Tag, Tooltip } from "antd";
 import type { FormInstance, TableColumnsType } from "antd";
 import type { ReactNode } from "react";
 import { useForm, type UserFormValues } from "./useForm";
@@ -20,6 +20,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { PASSWORD_MESSAGE, PASSWORD_PATTERN, ROLE_COLOR, ROLE_LABEL } from "../../lib/labels";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 // Warna avatar ditentukan deterministik dari id user supaya konsisten tiap render.
 const AVATAR_COLORS = ["#2563eb", "#d97706", "#16a34a", "#db2777", "#7c3aed", "#0891b2", "#64748b", "#dc2626"];
@@ -343,7 +344,7 @@ export function UserPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-2.5" data-guide="user-filter">
+      <div className="ph-filters mb-4 flex flex-wrap gap-2.5" data-guide="user-filter">
         <Input
           className="max-w-xs"
           allowClear
@@ -363,7 +364,7 @@ export function UserPage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={usersQuery.data?.items}

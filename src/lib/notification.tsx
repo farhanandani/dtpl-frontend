@@ -18,14 +18,14 @@ import type { Notification, NotificationType } from "../service/notification/mod
 
 export const NOTIFICATION_ICON: Record<NotificationType, { icon: ReactNode; color: string }> = {
   pesanan_baru: { icon: <ShoppingCartOutlined />, color: "#fa8c16" },
-  pesanan_diproses: { icon: <CheckCircleOutlined />, color: "#1677ff" },
+  pesanan_diproses: { icon: <CheckCircleOutlined />, color: "#2E7D8C" },
   pesanan_ditolak: { icon: <CloseCircleOutlined />, color: "#ff4d4f" },
   pesanan_dikirim: { icon: <TruckOutlined />, color: "#722ed1" },
   pesanan_selesai: { icon: <InboxOutlined />, color: "#52c41a" },
   stok_habis: { icon: <ExclamationCircleOutlined />, color: "#ff4d4f" },
   stok_menipis: { icon: <WarningOutlined />, color: "#faad14" },
   sengketa_dibuka: { icon: <AlertOutlined />, color: "#fa541c" },
-  sengketa_pesan: { icon: <CommentOutlined />, color: "#1677ff" },
+  sengketa_pesan: { icon: <CommentOutlined />, color: "#2E7D8C" },
   sengketa_usulan: { icon: <SolutionOutlined />, color: "#faad14" },
   sengketa_usulan_ditolak: { icon: <StopOutlined />, color: "#ff4d4f" },
   sengketa_eskalasi: { icon: <SafetyCertificateOutlined />, color: "#cf1322" },

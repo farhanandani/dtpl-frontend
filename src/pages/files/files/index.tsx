@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { DeleteOutlined, DownloadOutlined, EyeOutlined } from "@ant-design/icons";
-import { Button, Popconfirm, Table, Tooltip } from "antd";
+import { Button, Popconfirm, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import FilePreviewModal from "./FilePreviewModal";
 import { useDeleteFile, useGetFiles } from "../../../react-query/useFile";
 import type { FileListItem } from "../../../service/file/model";
+import { ResponsiveTable } from "../../../components/ResponsiveTable";
 
 // Backend kirim size dalam bytes (bentuk string), tampilkan dalam format yang enak dibaca.
 function formatSize(bytes: string) {
@@ -61,7 +62,7 @@ function FilesPage() {
     <div>
       <h1 className="mb-4 text-2xl font-semibold">Files</h1>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={filesQuery.data?.items}

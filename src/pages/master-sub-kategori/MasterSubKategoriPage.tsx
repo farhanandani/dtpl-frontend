@@ -1,5 +1,5 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Popconfirm, Select, Table, Tooltip } from "antd";
+import { Button, Form, Input, Modal, Popconfirm, Select, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import type { MasterSubKategori } from "../../service/master-sub-kategori/model";
@@ -7,6 +7,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
 import { EmojiPickerInput } from "../../components/EmojiPickerInput";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 export function MasterSubKategoriPage() {
   const {
@@ -97,7 +98,7 @@ export function MasterSubKategoriPage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={masterSubKategoriQuery.data?.items}
