@@ -131,7 +131,7 @@ export function CatalogPage() {
         ]}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2.5" data-guide="catalog-filter">
+      <div className="ph-filters mb-4 flex flex-wrap items-center gap-2.5" data-guide="catalog-filter">
         <Input
           className="max-w-xs"
           allowClear

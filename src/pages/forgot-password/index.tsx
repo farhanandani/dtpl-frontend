@@ -42,7 +42,7 @@ function ForgotPasswordPage() {
         </Link>
         <div className="flex w-full flex-1 items-center justify-center">
           <div className="w-full max-w-md">
-            <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-slate-900">Lupa Password</h1>
+            <h1 className="mb-6 font-display text-3xl font-extrabold tracking-tight text-tinta">Lupa Password</h1>
             <Form form={form} layout="vertical" onFinish={handleFinish}>
               <Form.Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
                 <Input
@@ -59,7 +59,7 @@ function ForgotPasswordPage() {
                 disabled={cooldown > 0}
                 block
                 size="large"
-                className="rounded-xl font-semibold shadow-lg shadow-blue-600/25"
+                className="rounded-xl font-semibold shadow-lg shadow-daun/25"
               >
                 {cooldown > 0 ? `Kirim ulang dalam ${cooldown}s` : (
                   <>
@@ -70,7 +70,7 @@ function ForgotPasswordPage() {
             </Form>
             <p className="mt-2 text-center text-sm text-slate-600">
               Sudah ingat password?{" "}
-              <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+              <Link to="/login" className="font-semibold text-daun hover:text-ladang">
                 Login
               </Link>
             </p>

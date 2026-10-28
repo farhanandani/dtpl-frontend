@@ -1,5 +1,5 @@
 import { SearchOutlined } from "@ant-design/icons";
-import { Alert, Button, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Table, Tabs, Tag } from "antd";
+import { Alert, Button, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Tabs, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { Link } from "react-router-dom";
 import { useForm, type KebutuhanTab, type OfferFormValues } from "./useForm";
@@ -10,6 +10,7 @@ import { OfferDeadline, PenawaranStatusTag, PermintaanStatusTag } from "../../co
 import { guideFirst } from "../../lib/guide";
 import { PENAWARAN_STATUS_LABEL } from "../../lib/labels";
 import { formatDate, formatNumber, formatRupiah, todayISO } from "../../lib/format";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const SORT_OPTIONS: { value: PermintaanSort; label: string }[] = [
   { value: "terdekat", label: "Batas waktu terdekat" },
@@ -260,7 +261,7 @@ export function KebutuhanDapurPage() {
             />
             <Select<PermintaanSort> options={SORT_OPTIONS} value={sort} onChange={changeSort} className="md:w-52" />
           </div>
-          <Table
+          <ResponsiveTable
             rowKey="id"
             columns={openColumns}
             dataSource={openQuery.data?.items}
@@ -279,7 +280,7 @@ export function KebutuhanDapurPage() {
               options={[{ value: "semua", label: "Semua" }, ...OFFER_STATUSES.map((s) => ({ value: s, label: PENAWARAN_STATUS_LABEL[s] }))]}
             />
           </div>
-          <Table
+          <ResponsiveTable
             rowKey="id"
             columns={offerColumns}
             dataSource={myOffersQuery.data?.items}

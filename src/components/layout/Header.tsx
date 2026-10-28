@@ -71,7 +71,7 @@ export function Header() {
   return (
     <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
       {/* Landing page dinonaktifkan sementara, logo diarahkan ke /login. */}
-      <Link to="/login" className="text-xl font-bold tracking-tight" style={{ color: "#0e90b0" }}>
+      <Link to="/login" className="text-xl font-bold tracking-tight" style={{ color: "#3E6B47" }}>
         PanenHub
       </Link>
 

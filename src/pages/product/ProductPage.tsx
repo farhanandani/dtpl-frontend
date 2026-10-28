@@ -1,5 +1,5 @@
 import { EditOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch, Table, Tooltip, Upload } from "antd";
+import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch, Tooltip, Upload } from "antd";
 import type { TableColumnsType, UploadProps } from "antd";
 import { useForm } from "./useForm";
 import { MAX_PRODUCT_PHOTO_BYTES, MAX_PRODUCT_PHOTOS, type Product } from "../../service/product/model";
@@ -11,6 +11,7 @@ import { ProductThumb } from "../../components/ProductThumb";
 import { CatalogStockModal } from "../../components/stock/CatalogStockModal";
 import { StockStatusTag } from "../../components/stock/StockStatusTag";
 import { formatConversion, formatNumber, formatRupiah } from "../../lib/format";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 export function ProductPage() {
   const {
@@ -66,7 +67,7 @@ export function ProductPage() {
                 type="button"
                 {...guideFirst(index, "product-name")}
                 onClick={() => openEditModal(product)}
-                className="cursor-pointer rounded text-left font-bold text-slate-900 hover:text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
+                className="cursor-pointer rounded text-left font-bold text-slate-900 hover:text-daun hover:underline focus-visible:outline-2 focus-visible:outline-daun"
               >
                 {product.name}
                 <EditOutlined className="ml-1.5 text-xs text-gray-400" />
@@ -140,7 +141,7 @@ export function ProductPage() {
         ]}
       />
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={productsQuery.data?.items}

@@ -17,8 +17,8 @@ const invalidateDisputes = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   ]);
 
-export function useDisputes(params: DisputeListParams = {}) {
-  return useApiQuery(["disputes", params], () => disputeService.getAll(params));
+export function useDisputes(params: DisputeListParams = {}, enabled = true) {
+  return useApiQuery(["disputes", params], () => disputeService.getAll(params), { enabled });
 }
 
 // Ikut ter-refresh setelah setiap aksi karena key-nya diawali "disputes".

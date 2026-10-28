@@ -1,4 +1,4 @@
-import { Alert, Button, Segmented, Table, Tag } from "antd";
+import { Alert, Button, Segmented, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { DisputeDrawer } from "./DisputeDrawer";
@@ -9,6 +9,7 @@ import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { guideFirst } from "../../lib/guide";
 import { DISPUTE_PARTY_LABEL, DISPUTE_REASON_LABEL, DISPUTE_RESOLUTION_LABEL, DISPUTE_STATUS_COLOR, DISPUTE_STATUS_LABEL } from "../../lib/labels";
 import { formatDateTime, formatRupiah } from "../../lib/format";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const STATUS_OPTIONS: DisputeStatus[] = ["terbuka", "ditanggapi", "eskalasi", "selesai"];
 
@@ -139,7 +140,7 @@ export function DisputePage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={disputesQuery.data?.items}

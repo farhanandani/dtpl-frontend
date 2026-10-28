@@ -1,5 +1,5 @@
 import { PlusOutlined, SearchOutlined, TrophyOutlined } from "@ant-design/icons";
-import { Alert, Badge, Button, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Result, Segmented, Select, Table, Tag } from "antd";
+import { Alert, Badge, Button, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Result, Segmented, Select, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { Link } from "react-router-dom";
 import { useForm, type PermintaanFormValues } from "./useForm";
@@ -12,6 +12,7 @@ import { guideFirst } from "../../lib/guide";
 import { PERMINTAAN_STATUS_LABEL } from "../../lib/labels";
 import { OfferDeadline, PenawaranStatusTag, PermintaanStatusTag } from "../../components/permintaan/PermintaanParts";
 import { formatDate, formatDaysLeft, formatNumber, formatRupiah, todayISO } from "../../lib/format";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const STATUSES: PermintaanStatus[] = ["terbuka", "terpenuhi", "kedaluwarsa", "dibatalkan"];
 
@@ -257,7 +258,7 @@ export function PermintaanPage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={listQuery.data?.items}
@@ -397,7 +398,7 @@ export function PermintaanPage() {
               <Alert className="mt-3" type="warning" showIcon title="Batas waktu penawaran lewat tanpa penawaran yang dipilih." />
             )}
 
-            <Table
+            <ResponsiveTable
               className="mt-3"
               rowKey="id"
               size="small"

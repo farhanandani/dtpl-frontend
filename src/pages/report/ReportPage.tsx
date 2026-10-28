@@ -10,6 +10,7 @@ import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL } from "../../lib/labels";
 import { formatDate, formatNumber, formatRupiah } from "../../lib/format";
 import { getErrorMessage } from "../../react-query/handle-error";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const STATUS_ORDER: OrderStatus[] = ["menunggu", "diproses", "dikirim", "selesai", "ditolak"];
 
@@ -243,7 +244,7 @@ export function ReportPage() {
               style={{ width: isMobile ? "100%" : 260 }}
             />
           </div>
-          <Table
+          <ResponsiveTable
             rowKey="productId"
             size="small"
             columns={columns}

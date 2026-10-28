@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertOutlined, CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
-import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Table, Tabs, Tag, Timeline } from "antd";
+import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Tabs, Tag, Timeline } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { ReceiveOrderModal } from "./ReceiveOrderModal";
@@ -13,6 +13,7 @@ import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
 import { formatConversion, formatDate, formatDateTime, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
+import { ResponsiveTable } from "../../components/ResponsiveTable";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
 
@@ -232,7 +233,7 @@ export function OrderPage() {
         />
       </div>
 
-      <Table
+      <ResponsiveTable
         rowKey="id"
         columns={columns}
         dataSource={ordersQuery.data?.items}

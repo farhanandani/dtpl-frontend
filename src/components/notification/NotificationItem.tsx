@@ -29,7 +29,7 @@ export function NotificationItem({ notification, onOpen, compact }: Notification
       type="button"
       onClick={open}
       className={`flex w-full gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-gray-100 ${
-        notification.isRead ? "" : "bg-sky-50"
+        notification.isRead ? "" : "bg-[#FBF5E4]"
       }`}
     >
       <span
@@ -43,7 +43,7 @@ export function NotificationItem({ notification, onOpen, compact }: Notification
           <span className={`text-sm ${notification.isRead ? "font-medium text-gray-700" : "font-semibold text-gray-900"}`}>
             {notification.title}
           </span>
-          {!notification.isRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-500" aria-label="Belum dibaca" />}
+          {!notification.isRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-matahari" aria-label="Belum dibaca" />}
         </span>
         <span className={`mt-0.5 block text-sm text-gray-600 ${compact ? "line-clamp-2" : ""}`}>{notification.message}</span>
         <span className="mt-1 block text-xs text-gray-400">{formatRelativeTime(notification.createdAt)}</span>

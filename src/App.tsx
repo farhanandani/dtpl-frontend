@@ -1,5 +1,6 @@
 import "./App.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StyleProvider } from "@ant-design/cssinjs";
 import { App as AntdApp, ConfigProvider } from "antd";
 import idID from "antd/locale/id_ID";
 import dayjs from "dayjs";
@@ -16,11 +17,14 @@ const queryClient = new QueryClient();
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider theme={theme} locale={idID}>
-        <AntdApp>
-          <RouterProvider router={router} />
-        </AntdApp>
-      </ConfigProvider>
+      {/* Gaya antd masuk @layer antd (urutannya di App.css) supaya utility Tailwind bisa menimpanya. */}
+      <StyleProvider layer>
+        <ConfigProvider theme={theme} locale={idID}>
+          <AntdApp>
+            <RouterProvider router={router} />
+          </AntdApp>
+        </ConfigProvider>
+      </StyleProvider>
     </QueryClientProvider>
   );
 }
