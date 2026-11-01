@@ -15,7 +15,8 @@ interface ResolutionModalProps {
 }
 
 const RESOLUTION_HELP: Record<DisputeResolution, string> = {
-  koreksi_nilai: "Nilai akhir pesanan dikurangi sebesar nilai koreksi. Laporan dan dashboard memakai nilai akhir.",
+  koreksi_nilai:
+    "Nilai akhir pesanan dikurangi sebesar nilai koreksi. Tagihannya sudah dibayar di muka dan nominalnya tidak berubah, jadi koreksinya kembali ke dapur sebagai saldo kredit yang memotong tagihan berikutnya.",
   retur_ganti: "Tengkulak mengambil barang yang bermasalah dan mengirim gantinya. Nilai pesanan tidak berubah.",
   tidak_dikabulkan: "Keluhan dinilai tidak berdasar. Pesanan tetap seperti semula.",
 };

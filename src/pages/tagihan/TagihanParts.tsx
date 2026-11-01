@@ -1,6 +1,6 @@
 import { Alert, Tag } from "antd";
 import { CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, LockOutlined } from "@ant-design/icons";
-import { isTagihanJatuhTempo, type Tagihan } from "../../service/tagihan/model";
+import { isLunasTanpaGateway, isTagihanJatuhTempo, type Tagihan } from "../../service/tagihan/model";
 import { INVOICE_STATUS_COLOR, INVOICE_STATUS_LABEL } from "../../lib/labels";
 import { formatDateTime, formatRupiah } from "../../lib/format";
 
@@ -18,6 +18,8 @@ export function TagihanStatusTag({ tagihan }: { tagihan: Tagihan }) {
 
 // Penjelasan keadaan tagihan untuk dapur, satu pesan per status.
 export function TagihanStatusNotice({ tagihan }: { tagihan: Tagihan }) {
+  // Hanya mungkin pada tagihan warisan alur pascabayar; tagihan prabayar tidak pernah
+  // lahir ditahan.
   if (tagihan.status === "ditahan") {
     return (
       <Alert
@@ -31,12 +33,21 @@ export function TagihanStatusNotice({ tagihan }: { tagihan: Tagihan }) {
   }
 
   if (tagihan.status === "lunas") {
+    // Tagihan yang tertutup penuh saldo kredit (atau bernilai nol) lunas tanpa QRIS, jadi
+    // "dibayar" di sini bukan berarti ada uang yang berpindah.
+    const tanpaGateway = isLunasTanpaGateway(tagihan);
     return (
       <Alert
         type="success"
         showIcon
         icon={<CheckCircleOutlined />}
-        title={`Lunas ${tagihan.paidAt ? formatDateTime(tagihan.paidAt) : ""}`}
+        title={
+          tanpaGateway
+            ? tagihan.methodCode === "NIHIL"
+              ? "Tagihan ini bernilai 0, tidak perlu dibayar"
+              : "Lunas memakai saldo kredit dapur"
+            : `Lunas ${tagihan.paidAt ? formatDateTime(tagihan.paidAt) : ""}`
+        }
         description={
           tagihan.needsReview
             ? `Nominal yang dibayar (${formatRupiah(tagihan.paidAmount ?? 0)}) berbeda dari tagihan. Superadmin akan memeriksanya.`
@@ -57,7 +68,7 @@ export function TagihanStatusNotice({ tagihan }: { tagihan: Tagihan }) {
         showIcon
         icon={<ExclamationCircleOutlined />}
         title={`Sudah lewat jatuh tempo ${formatDateTime(tagihan.dueAt)}`}
-        description="Selama tagihan ini belum lunas, dapur Anda tidak bisa membuat pesanan atau permintaan baru."
+        description="Barangnya belum dikirim sampai tagihan ini lunas, dan dapur Anda tidak bisa membuat pesanan atau permintaan baru."
       />
     );
   }
@@ -68,7 +79,7 @@ export function TagihanStatusNotice({ tagihan }: { tagihan: Tagihan }) {
       showIcon
       icon={<ClockCircleOutlined />}
       title={`Jatuh tempo ${formatDateTime(tagihan.dueAt)}`}
-      description="Bayar lewat QRIS sebelum jatuh tempo supaya pengadaan tidak terblokir."
+      description="Tengkulak baru mengirim barang setelah tagihan ini lunas. Bayar lewat QRIS sebelum jatuh tempo supaya pengadaan tidak terblokir."
     />
   );
 }

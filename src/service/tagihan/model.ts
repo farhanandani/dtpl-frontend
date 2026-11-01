@@ -8,7 +8,10 @@ export type { InvoiceStatus } from "./status";
 const uang = z.coerce.number();
 const uangNullable = z.coerce.number().nullable();
 
-// Satu tagihan QRIS atas satu pesanan yang sudah selesai.
+// Satu tagihan QRIS atas satu pesanan. Terbit saat tengkulak MENERIMA pesanan dan harus
+// lunas sebelum tengkulak boleh mengirim barang (prabayar). Nilainya beku di jumlah yang
+// dipesan: barang yang datang kurang atau koreksi sengketa tidak menurunkannya, tapi
+// dikembalikan sebagai saldo kredit dapur.
 export const tagihanSchema = z.object({
   id: z.string(),
   // Mis. "INV-2610-001".
@@ -22,6 +25,9 @@ export const tagihanSchema = z.object({
   // dapur (biaya layanan tidak dirinci), tapi dipakai Superadmin.
   goodsAmount: uang,
   feeAmount: uang,
+  // Saldo kredit dapur yang dipakai memotong tagihan ini.
+  // Invarian: totalAmount === goodsAmount + feeAmount - creditApplied.
+  creditApplied: uang,
   totalAmount: uang,
   dueAt: z.string(),
   paidAt: z.string().nullable(),
@@ -69,8 +75,15 @@ export interface TagihanListParams {
 
 // Tertunggak = menunggu pembayaran dan sudah lewat jatuh tempo. Tagihan yang ditahan
 // tidak pernah tertunggak: dapur tidak bisa membayarnya selama sengketa berjalan.
+// `ditahan` sendiri hanya mungkin pada tagihan warisan alur pascabayar; tagihan prabayar
+// lahir langsung menunggu_pembayaran atau langsung lunas (tertutup penuh saldo kredit).
 export const isTagihanJatuhTempo = (tagihan: Pick<Tagihan, "status" | "dueAt">, now: Date = new Date()) =>
   tagihan.status === "menunggu_pembayaran" && new Date(tagihan.dueAt) < now;
+
+// Lunas tanpa lewat gateway: tertutup penuh saldo kredit dapur, atau nilainya memang nol.
+// Tidak ada QRIS untuk tagihan seperti ini dan permintaan kode pembayarannya ditolak 409.
+export const isLunasTanpaGateway = (tagihan: Pick<Tagihan, "status" | "methodCode">) =>
+  tagihan.status === "lunas" && (tagihan.methodCode === "KREDIT" || tagihan.methodCode === "NIHIL");
 
 // Kode pembayaran masih bisa dipakai langsung: ada URL-nya dan belum kedaluwarsa.
 export const isPaymentLinkAktif = (

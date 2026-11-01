@@ -85,7 +85,7 @@ export function PendapatanPage() {
       title="Ringkasan Pendapatan"
       subtitle={
         data
-          ? `${periodLabel(data.period)} · Angka agregat dari pesanan yang selesai, tanpa isi pesanan.`
+          ? `${periodLabel(data.period)} · Angka agregat dari pesanan yang sudah ditagihkan, tanpa isi pesanan.`
           : "Pendapatan biaya layanan platform per dapur dan periode."
       }
       actions={filters}
@@ -93,7 +93,7 @@ export function PendapatanPage() {
         {
           target: "pendapatan-period",
           title: "Pilih periode",
-          description: "Dasar waktunya saat pesanan selesai dan biaya dibebankan (WIB), bukan saat pesanan dibuat.",
+          description: "Dasar waktunya saat biaya dibebankan, yaitu saat tengkulak menerima pesanan dan tagihan prabayarnya terbit (WIB) — bukan saat pesanan dibuat atau selesai.",
         },
         {
           target: "pendapatan-realisasi",
@@ -105,7 +105,7 @@ export function PendapatanPage() {
           target: "pendapatan-ditagihkan",
           title: "Yang baru ditagihkan",
           description:
-            "Biaya layanan dari pesanan yang selesai di periode ini, termasuk yang tagihannya belum dibayar. Dua blok ini himpunan berbeda, jadi jangan dijumlahkan.",
+            "Biaya layanan dari pesanan yang ditagihkan di periode ini, termasuk yang tagihannya belum dibayar dan yang pesanannya belum selesai. Dua blok ini himpunan berbeda, jadi jangan dijumlahkan.",
         },
         { target: "pendapatan-dapur", title: "Per dapur", description: "Kontribusi tiap dapur terhadap biaya layanan yang ditagihkan." },
       ]}
@@ -158,13 +158,13 @@ export function PendapatanPage() {
 
             <Section
               title="Biaya layanan yang ditagihkan"
-              hint="Dari pesanan yang selesai di periode ini, termasuk tagihan yang belum dibayar. Himpunannya berbeda dari blok di atas (pesanan selesai vs tagihan terbayar), jadi kedua angka tidak boleh dijumlahkan."
+              hint="Dari pesanan yang ditagihkan di periode ini, termasuk tagihan yang belum dibayar. Himpunannya berbeda dari blok di atas (pesanan ditagihkan vs tagihan terbayar), jadi kedua angka tidak boleh dijumlahkan."
               guide="pendapatan-ditagihkan"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Biaya layanan ditagihkan" value={formatRupiah(data.total.biayaLayanan)} footer="Belum tentu sudah dibayar" />
                 <StatCard label="Nilai barang" value={formatRupiah(data.total.nilaiBarang)} footer="Di luar biaya layanan" />
-                <StatCard label="Pesanan selesai" value={formatNumber(data.total.orderCount)} />
+                <StatCard label="Pesanan ditagihkan" value={formatNumber(data.total.orderCount)} />
               </div>
             </Section>
 
@@ -191,7 +191,7 @@ export function PendapatanPage() {
 
             <Section title="Per dapur" guide="pendapatan-dapur">
               {data.perDapur.length === 0 ? (
-                <Alert type="info" showIcon title="Belum ada pesanan selesai pada periode ini." />
+                <Alert type="info" showIcon title="Belum ada pesanan yang ditagihkan pada periode ini." />
               ) : (
                 <ResponsiveTable
                   rowKey="kitchenId"

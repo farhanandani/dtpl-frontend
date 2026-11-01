@@ -5,10 +5,16 @@ import { useApiMutation, useApiQuery } from "./useHook";
 
 const tagihanKey = (params: TagihanListParams) => ["tagihan", params] as const;
 
-// Detail pesanan memuat ringkasan tagihan, jadi "orders" ikut di-refresh setiap kali
-// tagihan berubah — kalau tidak, tombol bayar di detail pesanan tetap memakai data lama.
+// Daftar dan detail pesanan memuat ringkasan tagihan, jadi "orders" ikut di-refresh
+// setiap kali tagihan berubah — kalau tidak, tombol bayar di detail pesanan (dan gerbang
+// tombol kirim milik tengkulak) tetap memakai data lama. Saldo kredit ikut karena
+// pembatalan tagihan mengembalikan potongan kreditnya.
 const invalidateTagihanAndOrders = (queryClient: QueryClient) =>
-  Promise.all([queryClient.invalidateQueries({ queryKey: ["tagihan"] }), queryClient.invalidateQueries({ queryKey: ["orders"] })]);
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["tagihan"] }),
+    queryClient.invalidateQueries({ queryKey: ["orders"] }),
+    queryClient.invalidateQueries({ queryKey: ["kredit"] }),
+  ]);
 
 export function useTagihanList(params: TagihanListParams = {}, options?: { enabled?: boolean }) {
   return useApiQuery(tagihanKey(params), () => tagihanService.getAll(params), options);

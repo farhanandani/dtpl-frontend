@@ -32,6 +32,7 @@ import { KebutuhanDapurPage } from "../pages/kebutuhan-dapur/KebutuhanDapurPage"
 import { BiayaLayananPage } from "../pages/biaya-layanan/BiayaLayananPage";
 import { PendapatanPage } from "../pages/pendapatan/PendapatanPage";
 import { TagihanPage } from "../pages/tagihan/TagihanPage";
+import { KreditPage } from "../pages/kredit/KreditPage";
 import { SetoranPage } from "../pages/setoran/SetoranPage";
 import { BillingFailedPage, BillingSuccessPage } from "../pages/billing/BillingResultPage";
 // import ProfilePage from "../pages/settings/profile";
@@ -154,7 +155,13 @@ export const router = createBrowserRouter([
                     // baca), Superadmin memantau semua dan bisa membatalkan. Tengkulak
                     // tidak punya akses: biaya layanan tidak boleh terlihat olehnya.
                     element: <RoleRoute allow={["admin", "akuntan_dapur", "kepala_dapur"]} />,
-                    children: [{ path: "tagihan", element: <TagihanPage /> }],
+                    children: [
+                      { path: "tagihan", element: <TagihanPage /> },
+                      // Saldo kredit dapur: kelebihan bayar prabayar yang memotong tagihan
+                      // berikutnya. Peran yang sama dengan Tagihan — tengkulak tidak boleh
+                      // melihatnya karena angkanya ikut memuat biaya layanan.
+                      { path: "saldo-kredit", element: <KreditPage /> },
+                    ],
                   },
                   {
                     // Dapur dan tengkulak: sengketa pesanannya (Kepala Dapur hanya baca).

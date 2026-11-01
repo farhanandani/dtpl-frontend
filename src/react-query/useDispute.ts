@@ -10,11 +10,14 @@ import type {
 import { useApiMutation, useApiQuery } from "./useHook";
 
 // Koreksi nilai mengubah nilai akhir pesanan, dan setiap aksi memicu notifikasi baru.
+// Tagihan prabayar sudah beku, jadi koreksinya mendarat di saldo kredit dapur — bukan
+// menurunkan tagihan — dan saldo itu ikut di-refresh.
 const invalidateDisputes = (queryClient: QueryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ["disputes"] }),
     queryClient.invalidateQueries({ queryKey: ["orders"] }),
     queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    queryClient.invalidateQueries({ queryKey: ["kredit"] }),
   ]);
 
 export function useDisputes(params: DisputeListParams = {}, enabled = true) {

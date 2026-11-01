@@ -25,7 +25,7 @@ export function FeeTrendChart({ points }: { points: PendapatanPerPeriode[] }) {
   if (max === 0) {
     return (
       <div className="flex items-center justify-center text-sm text-gray-400" style={{ height: CHART_HEIGHT }}>
-        Belum ada pesanan selesai pada periode ini
+        Belum ada pesanan yang ditagihkan pada periode ini
       </div>
     );
   }
@@ -41,7 +41,7 @@ export function FeeTrendChart({ points }: { points: PendapatanPerPeriode[] }) {
                 <div className="font-semibold">{formatBucket(point.date, true)}</div>
                 <div>Biaya layanan: {formatRupiah(point.biayaLayanan)}</div>
                 <div>Nilai barang: {formatRupiah(point.nilaiBarang)}</div>
-                <div>Pesanan selesai: {formatNumber(point.orderCount)}</div>
+                <div>Pesanan ditagihkan: {formatNumber(point.orderCount)}</div>
               </div>
             }
           >

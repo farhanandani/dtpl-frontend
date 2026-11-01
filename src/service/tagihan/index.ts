@@ -10,8 +10,10 @@ import {
   type TagihanListParams,
 } from "./model";
 
-// Tagihan QRIS atas pesanan yang sudah selesai.
-// Alur status: ditahan (masih ada sengketa) -> menunggu_pembayaran -> lunas; atau batal.
+// Tagihan QRIS prabayar: terbit saat tengkulak menerima pesanan, dan harus lunas sebelum
+// tengkulak boleh mengirim barang.
+// Alur status: menunggu_pembayaran -> lunas; atau batal. Status `ditahan` hanya ada pada
+// tagihan warisan alur pascabayar (dulu ditahan selama sengketa belum selesai).
 export const tagihanService = {
   async getAll(params: TagihanListParams = {}): Promise<PaginatedTagihan> {
     const response = await api.get<ApiSuccess<PaginatedTagihan>>("/payments/tagihan", { params });
@@ -24,8 +26,9 @@ export const tagihanService = {
   },
 
   // Hanya akuntan_dapur. Bisa gagal 503 kalau gateway bermasalah — aman diulang,
-  // tidak ada yang tersimpan saat gagal. Setelah kode terbit, sengketa baru atas
-  // pesanan itu tidak bisa diajukan lagi.
+  // tidak ada yang tersimpan saat gagal. Kode bisa diterbitkan ulang berkali-kali dan
+  // nominalnya tidak pernah berubah; penerbitan kode TIDAK lagi menutup jalur sengketa.
+  // Ditolak 409 kalau tagihannya sudah lunas atau bernilai nol.
   async terbitkanLink(invoiceId: string): Promise<Tagihan> {
     const response = await api.post<ApiSuccess<Tagihan>>(`/payments/tagihan/${invoiceId}/link`);
     return tagihanSchema.parse(response.data.data);

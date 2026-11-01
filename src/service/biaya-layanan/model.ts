@@ -68,7 +68,8 @@ export type TarifBerlaku = z.infer<typeof tarifBerlakuSchema>;
 const uang = z.coerce.number();
 
 // GET /biaya-layanan/pendapatan. Dua blok angka yang sengaja dipisah:
-// `total` = yang DITAGIHKAN (dari pesanan selesai di periode ini),
+// `total` = yang DITAGIHKAN (dari pesanan yang biayanya dibebankan di periode ini, yaitu
+// saat tengkulak menerimanya — termasuk pesanan yang belum selesai),
 // `realisasi` = yang TEREALISASI (hanya dari tagihan yang benar-benar lunas).
 // Himpunannya berbeda, jadi jangan dijumlahkan.
 export const pendapatanSchema = z.object({

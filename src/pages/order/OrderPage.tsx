@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertOutlined, CheckCircleOutlined, TruckOutlined } from "@ant-design/icons";
-import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Tabs, Tag, Timeline } from "antd";
+import { Alert, Badge, Button, Descriptions, Divider, Form, Input, Modal, Segmented, Spin, Tabs, Tag, Timeline, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { useForm } from "./useForm";
 import { ReceiveOrderModal } from "./ReceiveOrderModal";
@@ -11,20 +11,29 @@ import { useRole } from "../../hooks/useRole";
 import { PageHeader } from "../../components/PageHeader";
 import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
-import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
+import { INVOICE_STATUS_COLOR, INVOICE_STATUS_LABEL, ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
 import { formatConversion, formatDate, formatDateTime, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 import { ResponsiveTable } from "../../components/ResponsiveTable";
 import { OrderTagihanPanel } from "./OrderTagihanPanel";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
 
+// Penanda pembayaran prabayar, untuk semua peran. Hanya relevan saat pesanan `diproses`:
+// di situlah tagihan menahan pengiriman. Begitu barang dikirim, lunasnya sudah pasti.
+const PaymentTag = ({ order }: { order: Order }) => {
+  if (order.status !== "diproses" || order.invoiceStatus === null) return null;
+  return order.invoiceStatus === "lunas" ? <Tag color="green">Sudah dibayar</Tag> : <Tag color="orange">Belum dibayar</Tag>;
+};
+
 // Sengketa hanya untuk pesanan yang barangnya sudah dikirim.
 const canDispute = (order: Order) => order.status === "dikirim" || order.status === "selesai";
 const hasCorrection = (order: Order) => (order.correctionAmount ?? 0) > 0;
 
 // Angka yang relevan untuk pembaca. Untuk dapur `totalDibayar` sudah termasuk biaya
-// layanan — itu yang benar-benar ditagihkan, dan sengaja tidak dirinci. Untuk tengkulak
-// field itu tidak ada sama sekali, jadi jatuh ke nilai akhir barangnya.
+// layanan — itu nilai AKHIR yang seharusnya ditanggung, dan sengaja tidak dirinci. Beda
+// dari `tagihan.totalAmount` yang beku di nilai pesanan dan sudah dibayar di muka, jadi
+// labelnya tidak boleh sama-sama "Total". Untuk tengkulak field itu tidak ada sama sekali,
+// jadi jatuh ke nilai akhir barangnya.
 const nilaiTampil = (order: Order) => order.totalDibayar ?? order.finalPrice ?? order.totalPrice;
 
 // `totalPrice` ditulis ulang jadi nilai yang DITERIMA begitu pesanan selesai, jadi nilai
@@ -99,13 +108,15 @@ export function OrderPage() {
       ? {
           target: "order-actions",
           title: "Memproses pesanan",
-          description: "Terima atau tolak pesanan baru (penolakan wajib disertai alasan), lalu klik Tandai dikirim saat barang berangkat.",
+          description:
+            "Terima atau tolak pesanan baru (penolakan wajib disertai alasan). Setelah diterima, dapur harus melunasi pembayaran dulu — tombol Tandai dikirim baru aktif begitu statusnya Sudah dibayar.",
         }
       : isAkuntan
         ? {
             target: "order-actions",
             title: "Konfirmasi penerimaan",
-            description: "Saat barang tiba, klik Konfirmasi diterima lalu isi jumlah yang diterima dan kondisinya.",
+            description:
+              "Begitu tengkulak menerima pesanan, tagihannya terbit dan harus dibayar dulu supaya barang dikirim — tombol bayarnya ada di Detail. Saat barang tiba, klik Konfirmasi diterima lalu isi jumlah yang diterima dan kondisinya.",
           }
         : { target: "order-actions", title: "Detail pesanan", description: "Kepala Dapur dapat melihat pesanan, tetapi tidak mengubahnya." },
     { target: "order-actions", title: "Riwayat status", description: "Tombol Detail menampilkan setiap perubahan status beserta waktu dan pelakunya." },
@@ -126,11 +137,25 @@ export function OrderPage() {
           </Button>
         </>
       )}
-      {asTengkulak && order.status === "diproses" && (
-        <Button size="small" type="primary" icon={<TruckOutlined />} loading={busyId === order.id} onClick={() => shipOrder.mutate(order.id)}>
-          Tandai dikirim
-        </Button>
-      )}
+      {/* Prabayar: backend menolak `ship` selama tagihan belum lunas, jadi tombolnya
+          dimatikan beserta alasannya alih-alih dibiarkan gagal. Tooltip antd 6 tidak lagi
+          membungkus anak yang disabled sendiri, jadi span pembungkus (dengan tombolnya
+          dibuat transparan terhadap pointer) yang menerima hover-nya. */}
+      {asTengkulak &&
+        order.status === "diproses" &&
+        (order.invoiceStatus === "lunas" ? (
+          <Button size="small" type="primary" icon={<TruckOutlined />} loading={busyId === order.id} onClick={() => shipOrder.mutate(order.id)}>
+            Tandai dikirim
+          </Button>
+        ) : (
+          <Tooltip title="Dapur belum melunasi pembayaran, barang belum bisa dikirim.">
+            <span className="inline-block">
+              <Button size="small" type="primary" icon={<TruckOutlined />} disabled style={{ pointerEvents: "none" }}>
+                Tandai dikirim
+              </Button>
+            </span>
+          </Tooltip>
+        ))}
       {isAkuntan && order.status === "dikirim" && (
         <Button size="small" color="green" variant="solid" icon={<CheckCircleOutlined />} onClick={() => openReceiveModal(order)}>
           Konfirmasi diterima
@@ -190,6 +215,7 @@ export function OrderPage() {
       render: (_, order) => (
         <>
           <StatusTag status={order.status} />
+          <PaymentTag order={order} />
           {order.receiptCondition === "tidak_sesuai" && <Tag color="volcano">Tidak sesuai</Tag>}
         </>
       ),
@@ -300,6 +326,16 @@ export function OrderPage() {
               <Descriptions.Item label="Status">
                 <StatusTag status={shownOrder.status} />
               </Descriptions.Item>
+              {/* Untuk tengkulak inilah satu-satunya info pembayaran: nominalnya tidak
+                  dikirim ke dia karena memuat biaya layanan. */}
+              {shownOrder.invoiceStatus && (
+                <Descriptions.Item label="Pembayaran">
+                  <Tag color={INVOICE_STATUS_COLOR[shownOrder.invoiceStatus]}>{INVOICE_STATUS_LABEL[shownOrder.invoiceStatus]}</Tag>
+                  {asTengkulak && shownOrder.status === "diproses" && shownOrder.invoiceStatus !== "lunas" && (
+                    <span className="text-xs text-gray-500">Barang baru bisa dikirim setelah dapur melunasi.</span>
+                  )}
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="Dapur">{shownOrder.kitchenName}</Descriptions.Item>
               <Descriptions.Item label="Tengkulak">{shownOrder.tengkulakName}</Descriptions.Item>
               <Descriptions.Item label="Produk">{shownOrder.productName}</Descriptions.Item>
@@ -321,7 +357,7 @@ export function OrderPage() {
               )}
               {/* Satu baris Total, bukan rincian nilai barang + biaya layanan: biaya layanan
                   sengaja tidak dirinci ke dapur. */}
-              <Descriptions.Item label="Total">
+              <Descriptions.Item label={asTengkulak ? "Total" : "Nilai akhir"}>
                 <b>{formatRupiah(nilaiTampil(shownOrder))}</b>
                 {hasCorrection(shownOrder) && (
                   <span className="text-xs text-gray-500"> (termasuk koreksi sengketa −{formatRupiah(shownOrder.correctionAmount ?? 0)})</span>
@@ -360,8 +396,9 @@ export function OrderPage() {
               />
             )}
 
-            {/* Tagihan hanya dikirim untuk peran dapur, dan baru ada setelah pesanan selesai. */}
-            {orderDetail?.tagihan && <OrderTagihanPanel tagihan={orderDetail.tagihan} />}
+            {/* Tagihan hanya dikirim untuk peran dapur, dan sudah ada sejak tengkulak
+                menerima pesanan — dari situ dapur membayarnya supaya barang bisa dikirim. */}
+            {orderDetail?.tagihan && <OrderTagihanPanel order={orderDetail} tagihan={orderDetail.tagihan} />}
 
             <Divider className="my-3" />
             <div className="mb-2 font-semibold">Riwayat status</div>

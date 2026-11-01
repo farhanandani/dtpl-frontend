@@ -152,8 +152,10 @@ export function homeLabelFor(roles: Role[]): string {
 export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_MESSAGE = "Kata sandi minimal 8 karakter serta memuat huruf dan angka";
 
-// Tagihan QRIS yang terbit saat pesanan selesai. Tidak ada status "kedaluwarsa":
-// link QRIS yang mati tidak menghapus kewajiban, status tetap menunggu pembayaran.
+// Tagihan QRIS prabayar: terbit saat tengkulak menerima pesanan dan harus lunas sebelum
+// barang boleh dikirim. Tidak ada status "kedaluwarsa": link QRIS yang mati tidak
+// menghapus kewajiban, status tetap menunggu pembayaran. "Ditahan" hanya ada pada tagihan
+// warisan alur pascabayar.
 export type InvoiceStatus = "ditahan" | "menunggu_pembayaran" | "lunas" | "batal";
 
 export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
@@ -168,6 +170,22 @@ export const INVOICE_STATUS_COLOR: Record<InvoiceStatus, string> = {
   menunggu_pembayaran: "blue",
   lunas: "green",
   batal: "default",
+};
+
+// Saldo kredit dapur: kelebihan bayar prabayar yang dikembalikan sebagai potongan tagihan
+// berikutnya. Label menerangkan SEBAB entri; arahnya dari tanda `amount`, bukan dari type.
+export type KreditType = "penerimaan_kurang" | "koreksi_sengketa" | "potong_tagihan";
+
+export const KREDIT_TYPE_LABEL: Record<KreditType, string> = {
+  penerimaan_kurang: "Barang kurang diterima",
+  koreksi_sengketa: "Koreksi sengketa",
+  potong_tagihan: "Potongan tagihan",
+};
+
+export const KREDIT_TYPE_COLOR: Record<KreditType, string> = {
+  penerimaan_kurang: "gold",
+  koreksi_sengketa: "volcano",
+  potong_tagihan: "blue",
 };
 
 // Kewajiban platform meneruskan nilai barang ke tengkulak; transfernya manual.

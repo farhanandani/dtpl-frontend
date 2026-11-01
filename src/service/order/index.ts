@@ -16,8 +16,11 @@ import {
   type RejectOrderPayload,
 } from "./model";
 
-// Alur status: menunggu -> (tengkulak terima) diproses -> (tengkulak kirim) dikirim -> (dapur konfirmasi) selesai.
+// Alur status: menunggu -> (tengkulak terima) diproses -> (dapur bayar tagihan prabayar)
+// -> (tengkulak kirim) dikirim -> (dapur konfirmasi) selesai.
 // Dari menunggu, tengkulak juga bisa tolak -> ditolak.
+// Tagihan prabayar lahir bersamaan dengan `accept`, dan `ship` ditolak 400 selama tagihan
+// itu belum lunas — jadi gerbangnya ada di backend, tombolnya cuma ikut.
 export const orderService = {
   async getAll(params: OrderListParams = {}): Promise<PaginatedOrders> {
     const response = await api.get<ApiSuccess<PaginatedOrders>>("/orders", { params });
@@ -46,6 +49,7 @@ export const orderService = {
     return orderSchema.parse(response.data.data);
   },
 
+  // Ditolak 400 kalau tagihan prabayar pesanan ini belum lunas.
   async ship(id: string): Promise<Order> {
     const response = await api.patch<ApiSuccess<Order>>(`/orders/${id}/ship`);
     return orderSchema.parse(response.data.data);

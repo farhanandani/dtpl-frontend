@@ -85,6 +85,13 @@ export function SetoranPage() {
         <div className="flex flex-wrap items-center gap-1">
           <Tag color={SETORAN_STATUS_COLOR[setoran.status]}>{SETORAN_STATUS_LABEL[setoran.status]}</Tag>
           {setoran.status === "menunggu" && isDanaBelumCair(setoran) && <Tag color="default">Dana belum cair</Tag>}
+          {/* Koreksi sengketa menurunkan nilai barang setelah dananya ditransfer: nominalnya
+              tidak diturunkan (uangnya sudah keluar), kelebihannya ditagih di luar sistem. */}
+          {setoran.needsReview && (
+            <Tooltip title={setoran.note ?? "Nilai barang turun setelah dana ditransfer. Periksa kelebihannya."}>
+              <Tag color="volcano">Perlu diperiksa</Tag>
+            </Tooltip>
+          )}
         </div>
       ),
     },
@@ -133,7 +140,7 @@ export function SetoranPage() {
     <div>
       <PageHeader
         title="Setoran Tengkulak"
-        subtitle="Nilai barang dari tagihan yang sudah lunas, yang harus diteruskan ke tengkulak. Transfernya dilakukan manual lalu ditandai di sini."
+        subtitle="Nilai barang yang benar-benar diterima dapur, yang harus diteruskan ke tengkulak. Lahir saat pesanan selesai — dana prabayar ditahan platform sampai barangnya sampai. Transfernya dilakukan manual lalu ditandai di sini."
         actions={
           <Link to="/pendapatan">
             <Button block={isMobile}>Ringkasan Pendapatan</Button>
@@ -143,7 +150,8 @@ export function SetoranPage() {
           {
             target: "setoran-filters",
             title: "Saring daftar",
-            description: "Bawaannya hanya yang masih menunggu, karena ini daftar kerja. Rentang tanggal mengikuti tanggal kewajiban terbentuk.",
+            description:
+              "Bawaannya hanya yang masih menunggu, karena ini daftar kerja. Rentang tanggal mengikuti tanggal kewajiban terbentuk, yaitu saat pesanannya selesai.",
           },
           {
             target: "setoran-actions",

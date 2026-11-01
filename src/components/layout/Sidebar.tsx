@@ -26,6 +26,7 @@ import {
   WalletOutlined,
   SendOutlined,
   CreditCardOutlined,
+  AccountBookOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -71,6 +72,8 @@ const usersEntry: NavLeaf = { key: "/users", label: "User Management", shortLabe
 const tengkulakEntry: NavLeaf = { key: "/tengkulak", label: "Tengkulak", icon: <TruckOutlined /> };
 // Tagihan QRIS: dapur membayar tagihan dapurnya, Superadmin memantau semua.
 const tagihanEntry: NavLeaf = { key: "/tagihan", label: "Tagihan", icon: <CreditCardOutlined /> };
+// Saldo kredit dapur dari kelebihan bayar prabayar; peran yang sama dengan Tagihan.
+const kreditEntry: NavLeaf = { key: "/saldo-kredit", label: "Saldo Kredit", icon: <AccountBookOutlined /> };
 
 // Superadmin: Dapur, Tengkulak, Master Data, User Management. Superadmin tidak punya menu Pesanan
 // (tidak boleh melihat transaksi antara dapur dan tengkulak).
@@ -107,6 +110,7 @@ const adminNav: NavEntry[] = [
       { key: "/biaya-layanan", label: "Biaya Layanan", icon: <PercentageOutlined /> },
       { key: "/pendapatan", label: "Ringkasan Pendapatan", icon: <BarChartOutlined /> },
       tagihanEntry,
+      kreditEntry,
       { key: "/setoran", label: "Setoran Tengkulak", icon: <SendOutlined /> },
     ],
   },
@@ -131,6 +135,7 @@ const dapurNav: NavEntry[] = [
   // Open tender saat bahan tidak tersedia di katalog.
   { key: "/permintaan-kebutuhan", label: "Permintaan Kebutuhan", shortLabel: "Permintaan", icon: <AuditOutlined />, tab: true },
   tagihanEntry,
+  kreditEntry,
   reportEntry,
   disputeEntry,
   tengkulakEntry,

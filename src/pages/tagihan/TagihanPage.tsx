@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Alert, Button, Descriptions, Divider, Form, Input, Modal, Popconfirm, Segmented, Select, Tag } from "antd";
+import { Alert, Button, Descriptions, Form, Input, Modal, Segmented, Select, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { QrcodeOutlined, ReloadOutlined, StopOutlined } from "@ant-design/icons";
 import { useForm } from "./useForm";
@@ -13,12 +13,8 @@ import { guideFirst } from "../../lib/guide";
 import { INVOICE_STATUS_LABEL } from "../../lib/labels";
 import { formatDateTime, formatRupiah } from "../../lib/format";
 
+// `ditahan` tetap ada di filter untuk tagihan warisan alur pascabayar.
 const STATUS_FILTERS: (InvoiceStatus | "semua")[] = ["semua", "ditahan", "menunggu_pembayaran", "lunas", "batal"];
-
-// Peringatan yang wajib dibaca sebelum kode pembayaran diterbitkan: QRIS yang sudah
-// terbit tidak bisa dicabut, jadi jalur sengketa atas pesanan itu ikut tertutup.
-const SENGKETA_WARNING =
-  "Setelah kode pembayaran diterbitkan, sengketa baru atas pesanan ini tidak bisa diajukan lagi — kode QRIS yang sudah terbit tidak dapat dicabut. Pastikan tidak ada masalah dengan barang yang diterima.";
 
 // Dapur (Akuntan/Kepala) melihat tagihan dapurnya; Superadmin melihat semua dan bisa membatalkan.
 export function TagihanPage() {
@@ -50,6 +46,8 @@ export function TagihanPage() {
   const canPay = (tagihan: Tagihan) => isAkuntan && tagihan.status === "menunggu_pembayaran";
   const linkAktif = (tagihan: Tagihan) => isPaymentLinkAktif(tagihan);
 
+  // Tanpa konfirmasi: penerbitan kode tidak lagi menutup jalur sengketa, dan nominalnya
+  // tidak pernah berubah meski kodenya diterbitkan berkali-kali.
   const renderPayButtons = (tagihan: Tagihan, size: "small" | "middle" = "small") => {
     if (!canPay(tagihan)) return null;
     // Kode yang masih hidup langsung dipakai; "Perbarui kode" untuk menerbitkan ulang
@@ -62,30 +60,16 @@ export function TagihanPage() {
               Bayar
             </Button>
           </a>
-          <Popconfirm
-            title="Perbarui kode pembayaran?"
-            description={<div className="max-w-xs">Kode yang lama akan diganti. {SENGKETA_WARNING}</div>}
-            okText="Perbarui kode"
-            onConfirm={() => handleTerbitkanLink(tagihan)}
-          >
-            <Button size={size} icon={<ReloadOutlined />} loading={issuingId === tagihan.id}>
-              Perbarui kode
-            </Button>
-          </Popconfirm>
+          <Button size={size} icon={<ReloadOutlined />} loading={issuingId === tagihan.id} onClick={() => handleTerbitkanLink(tagihan)}>
+            Perbarui kode
+          </Button>
         </>
       );
     }
     return (
-      <Popconfirm
-        title="Terbitkan kode pembayaran QRIS?"
-        description={<div className="max-w-xs">{SENGKETA_WARNING}</div>}
-        okText="Terbitkan kode"
-        onConfirm={() => handleTerbitkanLink(tagihan)}
-      >
-        <Button size={size} type="primary" icon={<QrcodeOutlined />} loading={issuingId === tagihan.id}>
-          {tagihan.linkAttempt > 0 ? "Terbitkan kode baru" : "Dapatkan kode pembayaran"}
-        </Button>
-      </Popconfirm>
+      <Button size={size} type="primary" icon={<QrcodeOutlined />} loading={issuingId === tagihan.id} onClick={() => handleTerbitkanLink(tagihan)}>
+        {tagihan.linkAttempt > 0 ? "Terbitkan kode baru" : "Dapatkan kode pembayaran"}
+      </Button>
     );
   };
 
@@ -139,10 +123,10 @@ export function TagihanPage() {
         title="Tagihan"
         subtitle={
           isAdmin ? (
-            "Tagihan QRIS seluruh dapur, terbit otomatis saat pesanan selesai."
+            "Tagihan QRIS seluruh dapur, terbit otomatis saat tengkulak menerima pesanan."
           ) : (
             <span>
-              Tagihan <b>{myKitchen?.name}</b> atas pesanan yang sudah selesai.
+              Tagihan <b>{myKitchen?.name}</b>. Barang baru dikirim setelah tagihannya lunas.
             </span>
           )
         }
@@ -152,20 +136,20 @@ export function TagihanPage() {
             target: "tagihan-status",
             title: "Saring status",
             description:
-              "Ditahan berarti masih ada sengketa yang belum selesai, jadi belum bisa dibayar. Menunggu Pembayaran siap dibayar lewat QRIS.",
+              "Menunggu Pembayaran berarti tengkulak sudah menerima pesanannya dan sedang menunggu pembayaran Anda. Ditahan hanya ada pada tagihan lama dari alur bayar-setelah-terima.",
           },
           isAkuntan
             ? {
                 target: "tagihan-actions",
                 title: "Membayar tagihan",
                 description:
-                  "Klik Dapatkan kode pembayaran untuk menerbitkan kode QRIS, lalu klik Bayar. Setelah kode terbit, sengketa baru atas pesanan itu tidak bisa diajukan lagi.",
+                  "Klik Dapatkan kode pembayaran untuk menerbitkan kode QRIS, lalu klik Bayar. Tengkulak baru bisa mengirim barang setelah tagihannya lunas.",
               }
             : {
                 target: "tagihan-actions",
                 title: "Detail tagihan",
                 description: isAdmin
-                  ? "Lihat rincian nilai barang, biaya layanan, dan biaya gateway. Tagihan yang belum lunas dapat dibatalkan."
+                  ? "Lihat rincian nilai barang, biaya layanan, potongan saldo kredit, dan biaya gateway. Tagihan yang belum lunas dapat dibatalkan."
                   : "Kepala Dapur dapat melihat tagihan, tetapi pembayarannya dilakukan Akuntan Dapur.",
               },
         ]}
@@ -199,7 +183,7 @@ export function TagihanPage() {
         columns={columns}
         dataSource={tagihanQuery.data?.items}
         loading={tagihanQuery.isFetching}
-        locale={{ emptyText: "Belum ada tagihan. Tagihan terbit otomatis saat pesanan selesai." }}
+        locale={{ emptyText: "Belum ada tagihan. Tagihan terbit otomatis saat tengkulak menerima pesanan." }}
         scroll={{ x: "max-content" }}
         pagination={{
           current: page,
@@ -242,6 +226,13 @@ export function TagihanPage() {
                   <Descriptions.Item label="Biaya layanan">{formatRupiah(detailTagihan.feeAmount)}</Descriptions.Item>
                 </>
               )}
+              {/* Potongan saldo kredit ditampilkan ke semua peran: yang tidak boleh dirinci
+                  ke dapur adalah pecahan biaya layanannya, bukan potongan ini. */}
+              {detailTagihan.creditApplied > 0 && (
+                <Descriptions.Item label="Potongan saldo kredit">
+                  <span className="text-green-700">−{formatRupiah(detailTagihan.creditApplied)}</span>
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="Total tagihan">
                 <b>{formatRupiah(detailTagihan.totalAmount)}</b>
               </Descriptions.Item>
@@ -272,12 +263,6 @@ export function TagihanPage() {
               <Descriptions.Item label="Terbit">{formatDateTime(detailTagihan.createdAt)}</Descriptions.Item>
             </Descriptions>
 
-            {isAkuntan && detailTagihan.status === "menunggu_pembayaran" && (
-              <>
-                <Divider className="my-3" />
-                <Alert type="warning" showIcon title="Sebelum meminta kode pembayaran" description={SENGKETA_WARNING} />
-              </>
-            )}
           </>
         )}
       </Modal>

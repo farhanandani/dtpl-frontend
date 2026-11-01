@@ -314,6 +314,12 @@ export function CatalogPage() {
                     <span>Total</span>
                     <span>{formatRupiah(totalPesanan)}</span>
                   </div>
+                  {/* Prabayar: tagihannya baru terbit setelah tengkulak menerima pesanan,
+                      dan tengkulak baru mengirim setelah tagihan itu lunas. */}
+                  <div className="mt-2 text-xs text-gray-500">
+                    Tagihan terbit setelah tengkulak menerima pesanan ini. Barang dikirim setelah tagihannya dibayar, dan saldo kredit yang Anda punya otomatis
+                    memotongnya.
+                  </div>
                 </Form>
               </>
             )}

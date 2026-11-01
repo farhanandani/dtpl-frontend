@@ -6,6 +6,8 @@ export type SetoranStatus = z.infer<typeof setoranStatusSchema>;
 
 // Kewajiban platform meneruskan nilai barang ke tengkulak. Dananya ditarik manual dari
 // dashboard Sumopod lalu ditransfer Superadmin; sistem hanya mencatat statusnya.
+// Lahir saat pesanan SELESAI (bukan saat tagihan lunas) sebesar nilai yang benar-benar
+// diterima dapur: dana prabayar ditahan platform sampai barangnya sampai.
 export const setoranSchema = z.object({
   id: z.string(),
   status: setoranStatusSchema,
@@ -22,6 +24,10 @@ export const setoranSchema = z.object({
   // Kapan Superadmin menandai transfernya, dan siapa.
   settledAt: z.string().nullable(),
   settledByName: z.string().nullable(),
+  // true kalau koreksi sengketa menurunkan nilai barang SETELAH dananya ditransfer ke
+  // tengkulak. Nominalnya tidak diturunkan (uangnya sudah keluar); `note` menjelaskan
+  // berapa kelebihannya, dan Superadmin menagihnya di luar sistem.
+  needsReview: z.boolean(),
   note: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

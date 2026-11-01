@@ -1,33 +1,42 @@
 import { Link } from "react-router-dom";
-import { Alert, Button, Descriptions, Divider, Popconfirm, Tag } from "antd";
-import { CheckCircleOutlined, LockOutlined, QrcodeOutlined, ReloadOutlined } from "@ant-design/icons";
+import { Alert, Button, Descriptions, Divider, Tag } from "antd";
+import { CheckCircleOutlined, LockOutlined, QrcodeOutlined, ReloadOutlined, WalletOutlined } from "@ant-design/icons";
 import { useTerbitkanLinkTagihan } from "../../react-query/useTagihan";
 import { useRole } from "../../hooks/useRole";
-import type { OrderTagihan } from "../../service/order/model";
+import type { Order, OrderTagihan } from "../../service/order/model";
 import { INVOICE_STATUS_COLOR, INVOICE_STATUS_LABEL } from "../../lib/labels";
 import { formatDateTime, formatRupiah } from "../../lib/format";
-
-const SENGKETA_WARNING =
-  "Setelah kode pembayaran diterbitkan, sengketa baru atas pesanan ini tidak bisa diajukan lagi — kode QRIS yang sudah terbit tidak dapat dicabut. Pastikan tidak ada masalah dengan barang yang diterima.";
 
 const isJatuhTempo = (tagihan: OrderTagihan) => tagihan.status === "menunggu_pembayaran" && new Date(tagihan.dueAt) < new Date();
 const isLinkAktif = (tagihan: OrderTagihan) =>
   Boolean(tagihan.paymentUrl) && (!tagihan.linkExpiresAt || new Date(tagihan.linkExpiresAt) > new Date());
 
+// Kelebihan bayar yang kembali sebagai saldo kredit: nilai pesanan yang sudah ditagihkan
+// di muka dikurangi yang seharusnya ditanggung dapur menurut nilai akhir. `creditApplied`
+// tidak ikut dihitung — itu potongan yang dipakai saat tagihan ini lahir, bukan selisih.
+const selisihKredit = (order: Order, tagihan: OrderTagihan) => {
+  if (order.totalDibayar == null) return 0;
+  const ditagihkan = tagihan.goodsAmount + tagihan.feeAmount;
+  const selisih = ditagihkan - order.totalDibayar;
+  return selisih >= 0.01 ? selisih : 0;
+};
+
 /**
- * Ringkasan tagihan di dalam modal detail pesanan.
+ * Ringkasan tagihan prabayar di dalam modal detail pesanan.
  *
- * Notifikasi tagihan menaut ke halaman pesanan (entity notifikasi hanya punya slot relasi
+ * Tagihan lahir saat tengkulak menerima pesanan dan harus lunas sebelum barang dikirim,
+ * jadi panel ini adalah tempat dapur mengurus pembayaran tanpa pindah halaman. Notifikasi
+ * tagihan juga menaut ke halaman pesanan (entity notifikasi hanya punya slot relasi
  * `order`), jadi tanpa panel ini notifikasinya menuntun ke halaman yang tidak menyebut
  * tagihan sama sekali. Totalnya ditampilkan sebagai satu angka, tidak dipecah ke nilai
  * barang + biaya layanan.
  */
-export function OrderTagihanPanel({ tagihan }: { tagihan: OrderTagihan }) {
+export function OrderTagihanPanel({ order, tagihan }: { order: Order; tagihan: OrderTagihan }) {
   const { isAkuntan } = useRole();
   const terbitkanLink = useTerbitkanLinkTagihan();
-
   // Hanya Akuntan Dapur yang boleh menerbitkan kode; Kepala Dapur hanya baca.
   const canPay = isAkuntan && tagihan.status === "menunggu_pembayaran";
+  const selisih = selisihKredit(order, tagihan);
 
   return (
     <>
@@ -39,12 +48,47 @@ export function OrderTagihanPanel({ tagihan }: { tagihan: OrderTagihan }) {
       </div>
 
       <Descriptions column={1} size="small">
-        <Descriptions.Item label="Total tagihan">
+        <Descriptions.Item label={tagihan.status === "lunas" ? "Dibayar di muka" : "Harus dibayar"}>
           <b>{formatRupiah(tagihan.totalAmount)}</b>
         </Descriptions.Item>
-        <Descriptions.Item label="Jatuh tempo">{formatDateTime(tagihan.dueAt)}</Descriptions.Item>
+        {/* Potongan saldo kredit dari pesanan sebelumnya. Angkanya aman ditampilkan:
+            yang tidak boleh dirinci ke dapur adalah pecahan biaya layanannya. */}
+        {tagihan.creditApplied > 0 && (
+          <Descriptions.Item label="Potongan saldo kredit">
+            <span className="text-green-700">−{formatRupiah(tagihan.creditApplied)}</span>
+          </Descriptions.Item>
+        )}
+        {tagihan.paidAt ? (
+          <Descriptions.Item label="Lunas">{formatDateTime(tagihan.paidAt)}</Descriptions.Item>
+        ) : (
+          <Descriptions.Item label="Jatuh tempo">{formatDateTime(tagihan.dueAt)}</Descriptions.Item>
+        )}
       </Descriptions>
 
+      {tagihan.status === "menunggu_pembayaran" && (
+        <Alert
+          className="mt-2"
+          type={isJatuhTempo(tagihan) ? "error" : "warning"}
+          showIcon
+          title={isJatuhTempo(tagihan) ? "Sudah lewat jatuh tempo" : "Tengkulak menunggu pembayaran"}
+          description={
+            isJatuhTempo(tagihan)
+              ? "Selama belum lunas, barang belum dikirim dan dapur Anda tidak bisa membuat pesanan atau permintaan baru."
+              : "Tengkulak baru bisa mengirim barang setelah tagihan ini lunas."
+          }
+        />
+      )}
+      {tagihan.status === "lunas" && (
+        <Alert
+          className="mt-2"
+          type="success"
+          showIcon
+          icon={<CheckCircleOutlined />}
+          title="Tagihan ini sudah lunas."
+          description={order.status === "diproses" ? "Tengkulak sudah bisa mengirim barang." : undefined}
+        />
+      )}
+      {/* Status warisan alur pascabayar: tagihan prabayar tidak pernah lahir ditahan. */}
       {tagihan.status === "ditahan" && (
         <Alert
           className="mt-2"
@@ -55,15 +99,18 @@ export function OrderTagihanPanel({ tagihan }: { tagihan: OrderTagihan }) {
           description="Kode pembayaran baru bisa diterbitkan setelah sengketa pesanan ini selesai."
         />
       )}
-      {tagihan.status === "lunas" && <Alert className="mt-2" type="success" showIcon icon={<CheckCircleOutlined />} title="Tagihan ini sudah lunas." />}
       {tagihan.status === "batal" && <Alert className="mt-2" type="info" showIcon title="Tagihan ini dibatalkan Superadmin." />}
-      {isJatuhTempo(tagihan) && (
+
+      {/* Barang yang datang kurang dan koreksi sengketa tidak menurunkan tagihan yang
+          sudah dibayar — selisihnya kembali sebagai saldo kredit untuk pesanan berikutnya. */}
+      {selisih > 0 && (
         <Alert
           className="mt-2"
-          type="error"
+          type="info"
           showIcon
-          title="Tagihan ini sudah lewat jatuh tempo."
-          description="Selama belum lunas, dapur Anda tidak bisa membuat pesanan atau permintaan baru."
+          icon={<WalletOutlined />}
+          title={`${formatRupiah(selisih)} dikembalikan sebagai saldo kredit`}
+          description="Kelebihan bayar tidak ditransfer balik, tapi otomatis memotong tagihan pesanan berikutnya."
         />
       )}
 
@@ -79,28 +126,14 @@ export function OrderTagihanPanel({ tagihan }: { tagihan: OrderTagihan }) {
                   Bayar
                 </Button>
               </a>
-              <Popconfirm
-                title="Perbarui kode pembayaran?"
-                description={<div className="max-w-xs">Kode yang lama akan diganti. {SENGKETA_WARNING}</div>}
-                okText="Perbarui kode"
-                onConfirm={() => terbitkanLink.mutate(tagihan.id)}
-              >
-                <Button size="small" icon={<ReloadOutlined />} loading={terbitkanLink.isPending}>
-                  Perbarui kode
-                </Button>
-              </Popconfirm>
+              <Button size="small" icon={<ReloadOutlined />} loading={terbitkanLink.isPending} onClick={() => terbitkanLink.mutate(tagihan.id)}>
+                Perbarui kode
+              </Button>
             </>
           ) : (
-            <Popconfirm
-              title="Terbitkan kode pembayaran QRIS?"
-              description={<div className="max-w-xs">{SENGKETA_WARNING}</div>}
-              okText="Terbitkan kode"
-              onConfirm={() => terbitkanLink.mutate(tagihan.id)}
-            >
-              <Button size="small" type="primary" icon={<QrcodeOutlined />} loading={terbitkanLink.isPending}>
-                Dapatkan kode pembayaran
-              </Button>
-            </Popconfirm>
+            <Button size="small" type="primary" icon={<QrcodeOutlined />} loading={terbitkanLink.isPending} onClick={() => terbitkanLink.mutate(tagihan.id)}>
+              Dapatkan kode pembayaran
+            </Button>
           ))}
       </div>
     </>

@@ -34,12 +34,16 @@ export const NOTIFICATION_ICON: Record<NotificationType, { icon: ReactNode; colo
   sengketa_eskalasi: { icon: <SafetyCertificateOutlined />, color: "#cf1322" },
   sengketa_selesai: { icon: <FileDoneOutlined />, color: "#52c41a" },
   tagihan_diterbitkan: { icon: <QrcodeOutlined />, color: "#2E7D8C" },
+  tagihan_prabayar: { icon: <QrcodeOutlined />, color: "#fa8c16" },
   tagihan_lunas: { icon: <DollarOutlined />, color: "#52c41a" },
   tagihan_jatuh_tempo: { icon: <ClockCircleOutlined />, color: "#ff4d4f" },
+  pembayaran_diterima: { icon: <DollarOutlined />, color: "#52c41a" },
 };
 
 // Halaman tujuan saat notifikasi diklik: peringatan stok ke Stok Produk, sengketa ke sengketa pesanannya,
-// tagihan ke halaman Tagihan, sisanya ke detail pesanannya.
+// tagihan ke halaman Tagihan, sisanya ke detail pesanannya. `pembayaran_diterima` ikut
+// jalur terakhir dengan sengaja: yang perlu dilakukan tengkulak ada di detail pesanan
+// (menandai barang dikirim), dan ia tidak punya akses ke halaman Tagihan.
 export function notificationLink(notification: Notification): string | null {
   if (notification.type === "stok_habis" || notification.type === "stok_menipis") return "/stok";
   if (notification.type.startsWith("sengketa_")) return notification.orderId ? `/sengketa?order=${notification.orderId}` : "/sengketa";

@@ -25,7 +25,7 @@ export function TagihanJatuhTempoAlert({ className }: { className?: string }) {
       type="error"
       showIcon
       title={`Dapur Anda punya ${formatNumber(data.count)} tagihan jatuh tempo senilai ${formatRupiah(data.total)}.`}
-      description="Lunasi dulu sebelum membuat pesanan atau permintaan baru."
+      description="Barangnya juga belum dikirim sampai tagihannya lunas. Lunasi dulu sebelum membuat pesanan atau permintaan baru."
       action={
         <Link to="/tagihan">
           <Button size="small" danger>

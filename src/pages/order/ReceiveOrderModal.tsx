@@ -22,6 +22,9 @@ export function ReceiveOrderModal({ order, onClose }: ReceiveOrderModalProps) {
   const condition = Form.useWatch("condition", form);
   // Jumlah kurang otomatis dianggap tidak sesuai.
   const quantityDiffers = order !== null && receivedQuantity != null && receivedQuantity !== order.quantity;
+  // Pesanan sudah dibayar di muka sejumlah yang dipesan, jadi barang yang kurang bukan
+  // mengurangi tagihan (tagihannya beku dan sudah lunas) tapi kembali sebagai saldo kredit.
+  const kurang = order !== null && receivedQuantity != null && receivedQuantity < order.quantity ? order.quantity - receivedQuantity : 0;
 
   const handleSubmit = async (values: ReceiveFormValues) => {
     if (!order) return;
@@ -85,6 +88,15 @@ export function ReceiveOrderModal({ order, onClose }: ReceiveOrderModalProps) {
           </Form.Item>
           {condition === "tidak_sesuai" && (
             <Alert type="warning" showIcon title="Ketidaksesuaian akan tercatat di detail pesanan dan terlihat oleh tengkulak." />
+          )}
+          {kurang > 0 && (
+            <Alert
+              className="mt-2"
+              type="info"
+              showIcon
+              title={`Kekurangan ${formatNumber(kurang)} ${order.satuanSymbol} dikembalikan sebagai saldo kredit`}
+              description="Pesanan ini sudah dibayar di muka sesuai jumlah yang dipesan. Kelebihan bayarnya tidak ditransfer balik, tapi otomatis memotong tagihan pesanan berikutnya."
+            />
           )}
         </Form>
       )}

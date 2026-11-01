@@ -17,8 +17,12 @@ export const notificationTypeSchema = z.enum([
   "sengketa_eskalasi",
   "sengketa_selesai",
   "tagihan_diterbitkan",
+  "tagihan_prabayar",
   "tagihan_lunas",
   "tagihan_jatuh_tempo",
+  // Satu-satunya notifikasi pembayaran yang dikirim ke tengkulak, dan sengaja tanpa
+  // nominal: dapur sudah melunasi, barang boleh dikirim.
+  "pembayaran_diterima",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
