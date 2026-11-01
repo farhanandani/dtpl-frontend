@@ -29,6 +29,11 @@ import { DisputePage } from "../pages/dispute/DisputePage";
 import { NotificationPage } from "../pages/notification/NotificationPage";
 import { PermintaanPage } from "../pages/permintaan/PermintaanPage";
 import { KebutuhanDapurPage } from "../pages/kebutuhan-dapur/KebutuhanDapurPage";
+import { BiayaLayananPage } from "../pages/biaya-layanan/BiayaLayananPage";
+import { PendapatanPage } from "../pages/pendapatan/PendapatanPage";
+import { TagihanPage } from "../pages/tagihan/TagihanPage";
+import { SetoranPage } from "../pages/setoran/SetoranPage";
+import { BillingFailedPage, BillingSuccessPage } from "../pages/billing/BillingResultPage";
 // import ProfilePage from "../pages/settings/profile";
 // import PreferencePage from "../pages/settings/preference";
 import { NotFoundPage } from "../pages/error/NotFoundPage";
@@ -44,6 +49,16 @@ export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
+      // Tujuan redirect Sumopod setelah alur pembayaran selesai (diatur di dashboard
+      // Payment Redirect URLs, dan dikirim per pembayaran oleh backend). Sengaja di
+      // luar GuestRoute DAN ProtectedRoute: dapur bisa memindai QRIS dari ponsel
+      // sementara sesinya ada di laptop, jadi halaman ini harus tampil dengan atau
+      // tanpa sesi. Di dalam GuestRoute, pengguna yang masih login akan dialihkan
+      // ke halaman awal dan tidak pernah melihat hasilnya. Jalur "billing/..." tidak boleh
+      // diubah tanpa ikut mengubah PAYMENT_SUCCESS_URL / PAYMENT_CANCEL_URL di .env backend
+      // dan bawaannya di dashboard Sumopod.
+      { path: "billing/success", element: <BillingSuccessPage /> },
+      { path: "billing/failed", element: <BillingFailedPage /> },
       {
         // Login & lupa password tampil polos, tanpa header/footer PublicLayout.
         element: <GuestRoute />,
@@ -87,6 +102,11 @@ export const router = createBrowserRouter([
                       { path: "master-satuan", element: <MasterSatuanPage /> },
                       { path: "master-kategori", element: <MasterKategoriPage /> },
                       { path: "master-sub-kategori", element: <MasterSubKategoriPage /> },
+                      // Aturan biaya layanan platform, ringkasan pendapatannya, dan
+                      // kewajiban setoran ke tengkulak. Semuanya hanya Superadmin.
+                      { path: "biaya-layanan", element: <BiayaLayananPage /> },
+                      { path: "pendapatan", element: <PendapatanPage /> },
+                      { path: "setoran", element: <SetoranPage /> },
                     ],
                   },
                   {
@@ -128,6 +148,13 @@ export const router = createBrowserRouter([
                       { path: "laporan", element: <ReportPage /> },
                       { path: "notifikasi", element: <NotificationPage /> },
                     ],
+                  },
+                  {
+                    // Tagihan QRIS: dapur membayar tagihan dapurnya (Kepala Dapur hanya
+                    // baca), Superadmin memantau semua dan bisa membatalkan. Tengkulak
+                    // tidak punya akses: biaya layanan tidak boleh terlihat olehnya.
+                    element: <RoleRoute allow={["admin", "akuntan_dapur", "kepala_dapur"]} />,
+                    children: [{ path: "tagihan", element: <TagihanPage /> }],
                   },
                   {
                     // Dapur dan tengkulak: sengketa pesanannya (Kepala Dapur hanya baca).

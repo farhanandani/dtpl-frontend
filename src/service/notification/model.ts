@@ -16,6 +16,9 @@ export const notificationTypeSchema = z.enum([
   "sengketa_usulan_ditolak",
   "sengketa_eskalasi",
   "sengketa_selesai",
+  "tagihan_diterbitkan",
+  "tagihan_lunas",
+  "tagihan_jatuh_tempo",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 

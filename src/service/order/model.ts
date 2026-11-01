@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { tarifBiayaLayananSchema } from "../biaya-layanan/tarif";
+import { invoiceStatusSchema } from "../tagihan/status";
 
 export const orderStatusSchema = z.enum(["menunggu", "diproses", "dikirim", "selesai", "ditolak"]);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
@@ -30,10 +32,26 @@ export const orderSchema = z.object({
   quantity: z.number(),
   // Harga dikunci saat pesanan dibuat.
   unitPrice: z.number(),
+  // Nilai seperti saat dipesan (quantity x unitPrice). Hanya dikirim ke peran dapur.
+  orderedPrice: z.coerce.number().optional(),
+  // Begitu pesanan `selesai`, nilainya ditulis ulang jadi unitPrice x receivedQuantity.
+  // Sebelum selesai masih sama dengan nilai yang dipesan. Jadi untuk pesanan selesai,
+  // angka ini adalah nilai yang DITERIMA, bukan yang dipesan — pakai orderedPrice
+  // kalau yang dimaksud nilai pesanannya.
   totalPrice: z.number(),
   // Akumulasi koreksi dari sengketa; nilai akhir (finalPrice) = totalPrice - correctionAmount.
   correctionAmount: z.coerce.number().optional(),
   finalPrice: z.coerce.number().optional(),
+  // Tiga field di bawah hanya dikirim untuk peran dapur (akuntan_dapur & kepala_dapur).
+  // Untuk tengkulak key-nya tidak ada sama sekali, jadi jangan bercabang pada === null.
+  // Dipakai untuk MENGHITUNG, bukan untuk ditampilkan sebagai baris terpisah: biaya
+  // layanan sengaja tidak dirinci ke dapur.
+  // Baru terisi setelah pesanan selesai; sebelum itu 0.
+  biayaLayanan: z.coerce.number().optional(),
+  // Tarif yang dibekukan pada pesanan ini, supaya perubahan aturan tidak mengubahnya.
+  tarifBiayaLayanan: tarifBiayaLayananSchema.nullable().optional(),
+  // finalPrice + biayaLayanan. Inilah yang ditagihkan ke dapur.
+  totalDibayar: z.coerce.number().optional(),
   deliveryDate: z.string(),
   note: z.string().nullable().optional(),
   // Terisi kalau pesanan terbentuk dari penawaran terpilih atas permintaan kebutuhan dapur.
@@ -57,9 +75,24 @@ export const orderStatusLogSchema = z.object({
 });
 export type OrderStatusLog = z.infer<typeof orderStatusLogSchema>;
 
+// Ringkasan tagihan yang menempel di detail pesanan. Hanya untuk peran dapur, dan null
+// selama pesanan belum selesai (tagihan baru lahir saat pesanan selesai). Notifikasi
+// tagihan menaut ke detail pesanan, jadi ringkasan ini yang dibaca di sana.
+export const orderTagihanSchema = z.object({
+  id: z.string(),
+  invoiceNumber: z.string(),
+  status: invoiceStatusSchema,
+  totalAmount: z.coerce.number(),
+  dueAt: z.string(),
+  paymentUrl: z.string().nullable(),
+  linkExpiresAt: z.string().nullable(),
+});
+export type OrderTagihan = z.infer<typeof orderTagihanSchema>;
+
 // GET /orders/:id: pesanan + riwayat perubahan status, urut dari yang pertama.
 export const orderDetailSchema = orderSchema.extend({
   timeline: z.array(orderStatusLogSchema),
+  tagihan: orderTagihanSchema.nullable().optional(),
 });
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
 

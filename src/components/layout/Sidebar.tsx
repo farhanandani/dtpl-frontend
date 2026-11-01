@@ -22,6 +22,10 @@ import {
   AuditOutlined,
   AlertOutlined,
   AppstoreOutlined,
+  PercentageOutlined,
+  WalletOutlined,
+  SendOutlined,
+  CreditCardOutlined,
   // FileAddOutlined,
   // ProfileOutlined,
   // HolderOutlined,
@@ -31,6 +35,7 @@ import {
 import { useRole } from "../../hooks/useRole";
 import { useLinkRequests } from "../../react-query/useTengkulak";
 import { useDisputes } from "../../react-query/useDispute";
+import { useTagihanJatuhTempo } from "../../react-query/useTagihan";
 import { NotificationBell } from "../notification/NotificationBell";
 import { Brand } from "./Brand";
 import { UserMenu } from "./UserMenu";
@@ -64,6 +69,8 @@ const reportEntry: NavLeaf = { key: "/laporan", label: "Laporan", icon: <BarChar
 const disputeEntry: NavLeaf = { key: "/sengketa", label: "Sengketa", icon: <AlertOutlined /> };
 const usersEntry: NavLeaf = { key: "/users", label: "User Management", shortLabel: "User", icon: <TeamOutlined /> };
 const tengkulakEntry: NavLeaf = { key: "/tengkulak", label: "Tengkulak", icon: <TruckOutlined /> };
+// Tagihan QRIS: dapur membayar tagihan dapurnya, Superadmin memantau semua.
+const tagihanEntry: NavLeaf = { key: "/tagihan", label: "Tagihan", icon: <CreditCardOutlined /> };
 
 // Superadmin: Dapur, Tengkulak, Master Data, User Management. Superadmin tidak punya menu Pesanan
 // (tidak boleh melihat transaksi antara dapur dan tengkulak).
@@ -92,6 +99,18 @@ const adminNav: NavEntry[] = [
   { ...tengkulakEntry, tab: true },
   { ...disputeEntry, tab: true },
   {
+    // Pendapatan platform: tarifnya, ringkasannya, tagihan dapur, dan setoran ke tengkulak.
+    key: "keuangan",
+    label: "Keuangan",
+    icon: <WalletOutlined />,
+    children: [
+      { key: "/biaya-layanan", label: "Biaya Layanan", icon: <PercentageOutlined /> },
+      { key: "/pendapatan", label: "Ringkasan Pendapatan", icon: <BarChartOutlined /> },
+      tagihanEntry,
+      { key: "/setoran", label: "Setoran Tengkulak", icon: <SendOutlined /> },
+    ],
+  },
+  {
     key: "master-data",
     label: "Master Data",
     icon: <DatabaseOutlined />,
@@ -111,6 +130,7 @@ const dapurNav: NavEntry[] = [
   { key: "/pesanan", label: "Pesanan Saya", shortLabel: "Pesanan", icon: <FileTextOutlined />, tab: true },
   // Open tender saat bahan tidak tersedia di katalog.
   { key: "/permintaan-kebutuhan", label: "Permintaan Kebutuhan", shortLabel: "Permintaan", icon: <AuditOutlined />, tab: true },
+  tagihanEntry,
   reportEntry,
   disputeEntry,
   tengkulakEntry,
@@ -137,12 +157,15 @@ function useNavEntries(): NavEntry[] {
   return entries.filter((entry, index) => entries.findIndex((other) => other.key === entry.key) === index);
 }
 
-// Angka lencana per menu: sengketa yang menunggu putusan Superadmin, permintaan hubung yang belum dijawab tengkulak.
+// Angka lencana per menu: sengketa yang menunggu putusan Superadmin, permintaan hubung yang
+// belum dijawab tengkulak, dan tagihan dapur yang lewat jatuh tempo (selama ada tunggakan,
+// dapur tidak bisa membuat pesanan atau permintaan baru).
 function useNavBadges(): Record<string, number> {
-  const { isAdmin, isTengkulak } = useRole();
+  const { isAdmin, isTengkulak, isDapurRole } = useRole();
   const waitingDisputes = useDisputes({ status: "eskalasi", limit: 1 }, isAdmin).data?.meta.total ?? 0;
   const pendingLinks = (useLinkRequests(isTengkulak).data ?? []).filter((request) => request.status === "menunggu").length;
-  return { "/sengketa": isAdmin ? waitingDisputes : 0, "/permintaan-dapur": pendingLinks };
+  const overdueInvoices = useTagihanJatuhTempo(isDapurRole).data?.count ?? 0;
+  return { "/sengketa": isAdmin ? waitingDisputes : 0, "/permintaan-dapur": pendingLinks, "/tagihan": overdueInvoices };
 }
 
 const flatten = (entries: NavEntry[]): NavLeaf[] => entries.flatMap((entry) => (isGroup(entry) ? entry.children : [entry]));

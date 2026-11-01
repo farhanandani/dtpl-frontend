@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { satuanTypeSchema } from "../master-satuan/model";
+import { tarifBiayaLayananSchema } from "../biaya-layanan/tarif";
 
 export const productPhotoSchema = z.object({
   id: z.string(),
@@ -22,7 +23,16 @@ export const productSchema = z.object({
   masterSatuanType: satuanTypeSchema,
   // Wajib diisi kalau satuannya turunan: berapa gram untuk 1 satuan.
   gramPerUnit: z.number().nullable().optional(),
+  // Di /catalog (dapur) ini HARGA BRUTO: harga jual tengkulak yang sudah termasuk biaya
+  // layanan, supaya dapur tidak terkejut saat membayar. Di /products (tengkulak) tetap
+  // harga jual aslinya.
   price: z.number(),
+  // Dua field di bawah hanya dikirim di /catalog, tidak ada di /products.
+  // Harga jual tengkulak yang sebenarnya. TIDAK ditampilkan ke dapur (biaya layanan
+  // tidak dirinci); hanya dipakai untuk menghitung total pesanan lewat hitungTotalPesanan.
+  basePrice: z.number().optional(),
+  // Tarif yang berlaku untuk dapur pemanggil; null kalau tidak ada aturan aktif.
+  tarifBiayaLayanan: tarifBiayaLayananSchema.nullable().optional(),
   // Tengkulak: stok gudang. Dapur (katalog): jumlah yang bisa dipesan.
   stock: z.number(),
   // Jumlah yang ditawarkan di katalog; null = seluruh stok. Hanya dikirim ke tengkulak pemilik.

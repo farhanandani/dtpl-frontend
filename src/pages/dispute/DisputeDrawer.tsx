@@ -293,7 +293,10 @@ export function DisputeDrawer({ disputeId, onClose }: DisputeDrawerProps) {
             <Descriptions.Item label="Jumlah">
               {formatNumber(order.quantity)} {order.satuanSymbol} × {formatRupiah(order.unitPrice)}
             </Descriptions.Item>
-            <Descriptions.Item label="Total">{formatRupiah(order.totalPrice)}</Descriptions.Item>
+            {/* Bukan "Total": begitu pesanan selesai, totalPrice ditulis ulang jadi nilai yang
+                DITERIMA (unitPrice x receivedQuantity), bukan yang dipesan. Respons sengketa
+                tidak mengirim orderedPrice, jadi nilai pesanannya tidak bisa ikut ditampilkan. */}
+            <Descriptions.Item label="Nilai barang">{formatRupiah(order.totalPrice)}</Descriptions.Item>
             <Descriptions.Item label="Nilai akhir">
               <b>{formatRupiah(order.finalPrice)}</b>
               {order.correctionAmount > 0 && <span className="text-xs text-gray-500"> (koreksi −{formatRupiah(order.correctionAmount)})</span>}

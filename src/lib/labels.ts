@@ -151,3 +151,45 @@ export function homeLabelFor(roles: Role[]): string {
 // Minimal 8 karakter, memuat huruf dan angka.
 export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_MESSAGE = "Kata sandi minimal 8 karakter serta memuat huruf dan angka";
+
+// Tagihan QRIS yang terbit saat pesanan selesai. Tidak ada status "kedaluwarsa":
+// link QRIS yang mati tidak menghapus kewajiban, status tetap menunggu pembayaran.
+export type InvoiceStatus = "ditahan" | "menunggu_pembayaran" | "lunas" | "batal";
+
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
+  ditahan: "Ditahan",
+  menunggu_pembayaran: "Menunggu Pembayaran",
+  lunas: "Lunas",
+  batal: "Dibatalkan",
+};
+
+export const INVOICE_STATUS_COLOR: Record<InvoiceStatus, string> = {
+  ditahan: "orange",
+  menunggu_pembayaran: "blue",
+  lunas: "green",
+  batal: "default",
+};
+
+// Kewajiban platform meneruskan nilai barang ke tengkulak; transfernya manual.
+export type SetoranStatus = "menunggu" | "sudah_ditransfer";
+
+export const SETORAN_STATUS_LABEL: Record<SetoranStatus, string> = {
+  menunggu: "Menunggu",
+  sudah_ditransfer: "Sudah Ditransfer",
+};
+
+export const SETORAN_STATUS_COLOR: Record<SetoranStatus, string> = {
+  menunggu: "gold",
+  sudah_ditransfer: "green",
+};
+
+// Aturan biaya layanan platform (Superadmin).
+export const BIAYA_LAYANAN_SCOPE_LABEL: Record<"semua_dapur" | "dapur_tertentu", string> = {
+  semua_dapur: "Semua dapur",
+  dapur_tertentu: "Dapur tertentu",
+};
+
+export const BIAYA_LAYANAN_TYPE_LABEL: Record<"persentase" | "tetap", string> = {
+  persentase: "Persentase",
+  tetap: "Nilai tetap",
+};

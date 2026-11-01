@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paginationMetaSchema } from "../order/model";
+import { tarifBiayaLayananSchema } from "../biaya-layanan/tarif";
 
 // Open tender: dapur membuka permintaan, tengkulak dari mana saja menawar, dapur memilih satu penawaran.
 export const permintaanStatusSchema = z.enum(["terbuka", "terpenuhi", "dibatalkan", "kedaluwarsa"]);
@@ -78,12 +79,20 @@ export const penawaranSchema = z.object({
   updatedAt: z.string(),
   // Hanya di daftar perbandingan untuk dapur.
   coversFullQuantity: z.boolean().optional(),
+  // Dua field di bawah hanya ada di perbandingan penawaran untuk dapur; tengkulak tidak
+  // boleh melihat biaya layanan sama sekali. Perkiraan — nilai yang mengikat dihitung
+  // backend saat pesanan dibuat dan saat pesanan selesai.
+  biayaLayanan: z.coerce.number().optional(),
+  totalDibayar: z.coerce.number().optional(),
 });
 export type Penawaran = z.infer<typeof penawaranSchema>;
 
 // GET /permintaan/:id/penawaran (dapur): permintaan + semua penawaran yang masuk, termurah dulu.
+// Ini "keranjang"-nya jalur tender, jadi total yang akan dibayar ikut dikirim.
 export const offerComparisonSchema = z.object({
   permintaan: permintaanSchema,
+  // Tarif yang berlaku untuk dapur ini; null kalau tidak ada aturan aktif.
+  tarifBiayaLayanan: tarifBiayaLayananSchema.nullable().optional(),
   items: z.array(penawaranSchema),
 });
 export type OfferComparison = z.infer<typeof offerComparisonSchema>;

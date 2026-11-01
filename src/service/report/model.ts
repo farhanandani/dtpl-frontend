@@ -11,6 +11,9 @@ export const reportProductSchema = z.object({
   satuanSymbol: z.string(),
   tengkulakName: z.string(),
   orderCount: z.number(),
+  // Jumlah yang DITERIMA, bukan yang dipesan — sejalan dengan totalValue, yang juga
+  // mengikuti nilai akhir pesanan. Laporan hanya menghitung pesanan selesai, jadi
+  // jumlah diterima selalu sudah diketahui.
   quantity: z.number(),
   totalValue: z.number(),
 });
@@ -26,6 +29,7 @@ export const reportSchema = z.object({
   // Dihitung dari pesanan selesai; status lain hanya ada di statusCounts.
   summary: z.object({
     transactionCount: z.number(),
+    // Menjumlahkan jumlah yang DITERIMA, bukan yang dipesan.
     totalQuantity: z.number(),
     totalValue: z.number(),
     statusCounts: z.record(orderStatusSchema, z.number()),

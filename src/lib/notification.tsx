@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import {
   AlertOutlined,
+  ClockCircleOutlined,
   CheckCircleOutlined,
   CommentOutlined,
   CloseCircleOutlined,
   ExclamationCircleOutlined,
+  DollarOutlined,
   FileDoneOutlined,
   InboxOutlined,
+  QrcodeOutlined,
   SafetyCertificateOutlined,
   ShoppingCartOutlined,
   SolutionOutlined,
@@ -30,12 +33,19 @@ export const NOTIFICATION_ICON: Record<NotificationType, { icon: ReactNode; colo
   sengketa_usulan_ditolak: { icon: <StopOutlined />, color: "#ff4d4f" },
   sengketa_eskalasi: { icon: <SafetyCertificateOutlined />, color: "#cf1322" },
   sengketa_selesai: { icon: <FileDoneOutlined />, color: "#52c41a" },
+  tagihan_diterbitkan: { icon: <QrcodeOutlined />, color: "#2E7D8C" },
+  tagihan_lunas: { icon: <DollarOutlined />, color: "#52c41a" },
+  tagihan_jatuh_tempo: { icon: <ClockCircleOutlined />, color: "#ff4d4f" },
 };
 
 // Halaman tujuan saat notifikasi diklik: peringatan stok ke Stok Produk, sengketa ke sengketa pesanannya,
-// sisanya ke detail pesanannya.
+// tagihan ke halaman Tagihan, sisanya ke detail pesanannya.
 export function notificationLink(notification: Notification): string | null {
   if (notification.type === "stok_habis" || notification.type === "stok_menipis") return "/stok";
   if (notification.type.startsWith("sengketa_")) return notification.orderId ? `/sengketa?order=${notification.orderId}` : "/sengketa";
+  // Entity notifikasi hanya punya slot relasi `order`, jadi notifikasi tagihan pun membawa
+  // orderId. Detail pesanan menampilkan ringkasan tagihan beserta tombol bayarnya, tapi
+  // halaman Tagihan lebih langsung untuk urusan pembayaran.
+  if (notification.type.startsWith("tagihan_")) return "/tagihan";
   return notification.orderId ? `/pesanan?order=${notification.orderId}` : null;
 }

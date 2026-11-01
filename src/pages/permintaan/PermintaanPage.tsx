@@ -13,6 +13,7 @@ import { PERMINTAAN_STATUS_LABEL } from "../../lib/labels";
 import { OfferDeadline, PenawaranStatusTag, PermintaanStatusTag } from "../../components/permintaan/PermintaanParts";
 import { formatDate, formatDaysLeft, formatNumber, formatRupiah, todayISO } from "../../lib/format";
 import { ResponsiveTable } from "../../components/ResponsiveTable";
+import { TagihanJatuhTempoAlert } from "../../components/TagihanJatuhTempoAlert";
 
 const STATUSES: PermintaanStatus[] = ["terbuka", "terpenuhi", "kedaluwarsa", "dibatalkan"];
 
@@ -177,7 +178,14 @@ export function PermintaanPage() {
         </>
       ),
     },
-    { title: "Total", dataIndex: "totalPrice", align: "right", render: (value: number) => <span className="whitespace-nowrap">{formatRupiah(value)}</span> },
+    {
+      // Satu angka total yang akan dibayar, sudah termasuk biaya layanan dan tanpa
+      // rinciannya: dapur hanya melihat satu harga. `totalDibayar` hanya dikirim di
+      // perbandingan penawaran untuk dapur, jadi ada fallback ke totalPrice.
+      title: "Total",
+      align: "right",
+      render: (_, offer) => <span className="whitespace-nowrap">{formatRupiah(offer.totalDibayar ?? offer.totalPrice)}</span>,
+    },
     {
       title: "Estimasi kirim",
       render: (_, offer) => (
@@ -200,8 +208,9 @@ export function PermintaanPage() {
                   title={`Pilih penawaran ${offer.tengkulak.name}?`}
                   description={
                     <div className="max-w-72">
-                      Pesanan {formatNumber(offer.quantity)} {shownPermintaan.satuan.symbol} senilai {formatRupiah(offer.totalPrice)} akan dibuat. Penawaran lain
-                      otomatis ditolak dan pilihan tidak bisa dibatalkan.
+                      Pesanan {formatNumber(offer.quantity)} {shownPermintaan.satuan.symbol} senilai{" "}
+                      {formatRupiah(offer.totalDibayar ?? offer.totalPrice)} akan dibuat. Penawaran lain otomatis ditolak dan pilihan tidak bisa
+                      dibatalkan.
                     </div>
                   }
                   okText="Pilih"
@@ -236,6 +245,10 @@ export function PermintaanPage() {
         }
         guide={guide}
       />
+
+      {/* Permintaan tender ikut diblokir selama ada tagihan jatuh tempo, supaya tengkulak
+          tidak membuang tenaga menawar pada dapur yang pemilihannya pasti gagal di ujung. */}
+      <TagihanJatuhTempoAlert className="mb-4" />
 
       <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div data-guide="permintaan-status" className="max-w-full overflow-x-auto">

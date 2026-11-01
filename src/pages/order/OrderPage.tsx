@@ -14,12 +14,27 @@ import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, RECEIPT_CONDITION_LABEL } from "../../lib/labels";
 import { formatConversion, formatDate, formatDateTime, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
 import { ResponsiveTable } from "../../components/ResponsiveTable";
+import { OrderTagihanPanel } from "./OrderTagihanPanel";
 
 const StatusTag = ({ status }: { status: Order["status"] }) => <Tag color={ORDER_STATUS_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>;
 
 // Sengketa hanya untuk pesanan yang barangnya sudah dikirim.
 const canDispute = (order: Order) => order.status === "dikirim" || order.status === "selesai";
 const hasCorrection = (order: Order) => (order.correctionAmount ?? 0) > 0;
+
+// Angka yang relevan untuk pembaca. Untuk dapur `totalDibayar` sudah termasuk biaya
+// layanan — itu yang benar-benar ditagihkan, dan sengaja tidak dirinci. Untuk tengkulak
+// field itu tidak ada sama sekali, jadi jatuh ke nilai akhir barangnya.
+const nilaiTampil = (order: Order) => order.totalDibayar ?? order.finalPrice ?? order.totalPrice;
+
+// `totalPrice` ditulis ulang jadi nilai yang DITERIMA begitu pesanan selesai, jadi nilai
+// seperti saat dipesan harus dibaca dari `orderedPrice`. Dikembalikan hanya kalau memang
+// berbeda, supaya tidak ada angka dicoret tanpa alasan.
+const nilaiDipesanBerbeda = (order: Order) => {
+  const dipesan = order.orderedPrice;
+  const akhir = order.finalPrice ?? order.totalPrice;
+  return dipesan != null && Math.abs(dipesan - akhir) >= 0.01 ? dipesan : null;
+};
 
 const SummaryCard = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
   <div className="rounded-xl border border-gray-200 px-4 py-3">
@@ -156,16 +171,18 @@ export function OrderPage() {
     {
       title: "Total",
       align: "right",
-      // Setelah koreksi sengketa, nilai akhir yang ditampilkan; total awal dicoret.
-      render: (_, order) =>
-        hasCorrection(order) ? (
+      // Nilai yang ditampilkan adalah nilai akhir: sudah mengikuti jumlah yang diterima
+      // dan koreksi sengketa, dan untuk dapur sudah termasuk biaya layanan. Nilai seperti
+      // saat dipesan dicoret di bawahnya kalau memang berbeda.
+      render: (_, order) => {
+        const dipesan = nilaiDipesanBerbeda(order);
+        return (
           <>
-            <div>{formatRupiah(order.finalPrice ?? order.totalPrice)}</div>
-            <div className="text-xs text-gray-400 line-through">{formatRupiah(order.totalPrice)}</div>
+            <div className="whitespace-nowrap">{formatRupiah(nilaiTampil(order))}</div>
+            {dipesan != null && <div className="text-xs text-gray-400 line-through">{formatRupiah(dipesan)}</div>}
           </>
-        ) : (
-          formatRupiah(order.totalPrice)
-        ),
+        );
+      },
     },
     { title: "Tgl. Kirim", dataIndex: "deliveryDate", render: (deliveryDate: string) => formatDate(deliveryDate) },
     {
@@ -295,13 +312,21 @@ export function OrderPage() {
                 </Descriptions.Item>
               )}
               <Descriptions.Item label="Harga satuan">{formatRupiah(shownOrder.unitPrice)}</Descriptions.Item>
-              <Descriptions.Item label="Total">{formatRupiah(shownOrder.totalPrice)}</Descriptions.Item>
-              {hasCorrection(shownOrder) && (
-                <Descriptions.Item label="Nilai akhir">
-                  <b>{formatRupiah(shownOrder.finalPrice ?? shownOrder.totalPrice)}</b>
-                  <span className="text-xs text-gray-500"> (koreksi sengketa −{formatRupiah(shownOrder.correctionAmount ?? 0)})</span>
+              {/* Nilai seperti saat dipesan, hanya kalau nilai akhirnya berbeda — mis. jumlah
+                  yang diterima lebih sedikit, atau ada koreksi sengketa. */}
+              {nilaiDipesanBerbeda(shownOrder) != null && (
+                <Descriptions.Item label="Nilai dipesan">
+                  <span className="text-gray-500">{formatRupiah(nilaiDipesanBerbeda(shownOrder)!)}</span>
                 </Descriptions.Item>
               )}
+              {/* Satu baris Total, bukan rincian nilai barang + biaya layanan: biaya layanan
+                  sengaja tidak dirinci ke dapur. */}
+              <Descriptions.Item label="Total">
+                <b>{formatRupiah(nilaiTampil(shownOrder))}</b>
+                {hasCorrection(shownOrder) && (
+                  <span className="text-xs text-gray-500"> (termasuk koreksi sengketa −{formatRupiah(shownOrder.correctionAmount ?? 0)})</span>
+                )}
+              </Descriptions.Item>
               <Descriptions.Item label="Tgl. kirim">{formatDate(shownOrder.deliveryDate)}</Descriptions.Item>
               <Descriptions.Item label="Catatan">{shownOrder.note || "-"}</Descriptions.Item>
               <Descriptions.Item label="Dipesan">{formatDateTime(shownOrder.createdAt)}</Descriptions.Item>
@@ -334,6 +359,9 @@ export function OrderPage() {
                 }
               />
             )}
+
+            {/* Tagihan hanya dikirim untuk peran dapur, dan baru ada setelah pesanan selesai. */}
+            {orderDetail?.tagihan && <OrderTagihanPanel tagihan={orderDetail.tagihan} />}
 
             <Divider className="my-3" />
             <div className="mb-2 font-semibold">Riwayat status</div>

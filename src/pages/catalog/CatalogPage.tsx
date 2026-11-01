@@ -9,6 +9,8 @@ import { guideFirst } from "../../lib/guide";
 import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { ProductThumb } from "../../components/ProductThumb";
 import { formatConversion, formatEstimatedWeight, formatNumber, formatRupiah } from "../../lib/format";
+import { hitungTotalPesanan } from "../../lib/biaya-layanan";
+import { TagihanJatuhTempoAlert } from "../../components/TagihanJatuhTempoAlert";
 
 const todayISO = () => {
   const now = new Date();
@@ -103,6 +105,12 @@ export function CatalogPage() {
   const products = catalogQuery.data?.items ?? [];
   // Pemesanan cuma oleh Akuntan Dapur, dan produknya masih ada stok.
   const canOrderSelected = isAkuntan && selectedProduct !== null && selectedProduct.stock > 0;
+  // basePrice & tarifBiayaLayanan hanya dikirim di /catalog. Kalau belum ada (mis. produk
+  // masih dari cache daftar lama), jatuh ke `price` — angkanya bisa beda beberapa rupiah,
+  // tapi lebih baik daripada tidak menampilkan total sama sekali.
+  const totalPesanan = selectedProduct
+    ? hitungTotalPesanan(quantity, selectedProduct.basePrice ?? selectedProduct.price, selectedProduct.tarifBiayaLayanan).total
+    : 0;
 
   return (
     <div>
@@ -130,6 +138,9 @@ export function CatalogPage() {
             : { target: "catalog-order", title: "Detail produk", description: "Lihat informasi lengkap produk. Pemesanan dilakukan oleh Akuntan Dapur." },
         ]}
       />
+
+      {/* Selama ada tagihan jatuh tempo, backend menolak pesanan baru dengan 409. */}
+      <TagihanJatuhTempoAlert className="mb-4" />
 
       <div className="ph-filters mb-4 flex flex-wrap items-center gap-2.5" data-guide="catalog-filter">
         <Input
@@ -294,9 +305,14 @@ export function CatalogPage() {
                       <span>{formatEstimatedWeight(quantity, selectedProduct.gramPerUnit)}</span>
                     </div>
                   )}
+                  {/* Satu baris Total, tanpa rincian biaya layanan: dapur hanya melihat satu
+                      angka harga yang sudah termasuk biaya. Dihitung dari basePrice lewat
+                      hitungTotalPesanan, BUKAN dari `price` yang sudah bruto — harga bruto
+                      dibulatkan per satuan sementara biaya sebenarnya dihitung sekali dari
+                      total, jadi mengalikannya akan berbeda beberapa rupiah dari tagihan. */}
                   <div className="flex justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 font-semibold">
                     <span>Total</span>
-                    <span>{formatRupiah(quantity * selectedProduct.price)}</span>
+                    <span>{formatRupiah(totalPesanan)}</span>
                   </div>
                 </Form>
               </>
