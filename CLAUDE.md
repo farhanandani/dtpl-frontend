@@ -60,7 +60,9 @@ Roles (`Role` in `store/useAuthStore.ts`): `admin` (Superadmin), `akuntan_dapur`
 - `KitchenAssignedRoute` shows a "belum ditugaskan ke dapur" notice for kitchen staff with no kitchen yet, so those pages can assume a kitchen exists.
 - `RoleRoute` renders `ForbiddenPage` inline (no redirect) when the role doesn't match.
 
-Features that were switched off (landing page, signup, settings, files) are **commented out rather than deleted** in `router.tsx` and `Sidebar.tsx`, with a note why. Preserve that style when disabling something.
+The public landing page lives in `pages/landing/` (`/`, `/cara-kerja`, `/untuk-dapur-dan-tengkulak`), outside `GuestRoute` so logged-in users can open it too. Its catalog marquee reads `GET /catalog/public` (no auth; excluded from the 401-refresh redirect in `lib/request.ts`). Product cards link to `/katalog?produk=<id>` — or `/login?next=...` when logged out; `postLoginPathFor` in `lib/labels.ts` validates `next`.
+
+Features that were switched off (signup, settings, files) are **commented out rather than deleted** in `router.tsx` and `Sidebar.tsx`, with a note why. Preserve that style when disabling something.
 
 ## UI conventions
 

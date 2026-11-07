@@ -140,6 +140,18 @@ export function homePathFor(roles: Role[]): string {
   return "/login";
 }
 
+// Tujuan setelah login. `next` datang dari landing page (mis. /katalog?produk=<id>) dan
+// hanya dipakai kalau jalurnya internal dan perannya boleh membukanya; selain itu
+// kembali ke halaman awal peran.
+export function postLoginPathFor(roles: Role[], next: string | null | undefined): string {
+  const home = homePathFor(roles);
+  // Tolak "//host" dan "/\host" (dibaca browser sebagai URL lain) supaya tidak jadi open redirect.
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return home;
+  const isDapur = roles.includes("akuntan_dapur") || roles.includes("kepala_dapur");
+  if (next.startsWith("/katalog") && !isDapur) return home;
+  return next;
+}
+
 // Label tombol "kembali" di halaman 404/403, sesuai tujuan homePathFor.
 export function homeLabelFor(roles: Role[]): string {
   const path = homePathFor(roles);

@@ -46,13 +46,15 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableConfig | undefined;
 
-    const AUTH_ENDPOINTS_EXCLUDED_FROM_REFRESH = ["/auth/refresh", "/auth/login"];
+    // /catalog/public dipanggil landing page tanpa sesi: 401 di sana (mis. backend lama yang
+    // belum punya rute itu) tidak boleh menghapus sesi dan melempar pengunjung ke /login.
+    const ENDPOINTS_EXCLUDED_FROM_REFRESH = ["/auth/refresh", "/auth/login", "/catalog/public"];
 
     const shouldRefresh =
       error.response?.status === 401 &&
       originalRequest !== undefined &&
       !originalRequest._retry &&
-      !AUTH_ENDPOINTS_EXCLUDED_FROM_REFRESH.includes(originalRequest.url ?? "");
+      !ENDPOINTS_EXCLUDED_FROM_REFRESH.includes(originalRequest.url ?? "");
 
     if (!shouldRefresh || !originalRequest) {
       return Promise.reject(error);

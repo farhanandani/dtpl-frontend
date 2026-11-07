@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form } from "antd";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCatalog, useCatalogProduct } from "../../react-query/useProduct";
 import { useCreateOrder } from "../../react-query/useOrder";
 import { useMasterKategoriList } from "../../react-query/useMasterKategori";
@@ -38,10 +38,20 @@ export function useForm() {
   const kategoriQuery = useMasterKategoriList({ page: 1, limit: 100 });
   const createOrder = useCreateOrder();
 
-  const [openedProduct, setOpenedProduct] = useState<Product | null>(null);
+  // ?produk=<id> dari kartu produk di landing page: modal produk itu langsung terbuka.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [openedId, setOpenedId] = useState<string | null>(() => searchParams.get("produk"));
+  const [listedProduct, setListedProduct] = useState<Product | null>(null);
   // Data terbaru (stok bisa berubah sejak daftar dimuat); sementara memuat, pakai data dari daftar.
-  const detailQuery = useCatalogProduct(openedProduct?.id);
-  const selectedProduct = openedProduct && (detailQuery.data?.id === openedProduct.id ? detailQuery.data : openedProduct);
+  // Produk dari tautan belum tentu ada di halaman daftar ini, jadi modalnya menunggu detail.
+  const detailQuery = useCatalogProduct(openedId ?? undefined);
+  const selectedProduct = !openedId
+    ? null
+    : detailQuery.data?.id === openedId
+      ? detailQuery.data
+      : listedProduct?.id === openedId
+        ? listedProduct
+        : null;
   const [orderForm] = Form.useForm<OrderFormValues>();
 
   const kategoriOptions = (kategoriQuery.data?.items ?? []).map((kategori) => ({ value: kategori.id, label: `${kategori.icon} ${kategori.name}` }));
@@ -68,10 +78,20 @@ export function useForm() {
 
   const openProduct = (product: Product) => {
     orderForm.resetFields();
-    setOpenedProduct(product);
+    setListedProduct(product);
+    setOpenedId(product.id);
   };
 
-  const closeProduct = () => setOpenedProduct(null);
+  const closeProduct = () => {
+    setOpenedId(null);
+    setListedProduct(null);
+    // Buang ?produk= supaya modal tidak terbuka lagi saat halaman dimuat ulang.
+    if (searchParams.has("produk")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("produk");
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const handleOrderSubmit = async (values: OrderFormValues) => {
     if (!selectedProduct) return;
