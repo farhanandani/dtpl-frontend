@@ -4,6 +4,7 @@ import { usePublicCatalog } from "../../react-query/usePublicCatalog";
 import { useAuthStore } from "../../store/useAuthStore";
 import { homePathFor, postLoginPathFor } from "../../lib/labels";
 import type { PublicCatalogItem } from "../../service/public-catalog/model";
+import { useMarquee } from "./useMarquee";
 
 // Cukup untuk mengisi marquee dan papan harga; landing bukan tempat menelusuri katalog.
 const LANDING_CATALOG_LIMIT = 24;
@@ -43,6 +44,8 @@ export function useForm() {
   const { isAuthenticated, roles } = useLandingSession();
   const catalogQuery = usePublicCatalog({ page: 1, limit: LANDING_CATALOG_LIMIT });
   const products = catalogQuery.data?.items ?? [];
+  const marquee = buildMarquee(products);
+  const { marqueeRef, marqueeHandlers, isDragging } = useMarquee(marquee.length);
 
   // Tautan "Katalog" dari halaman lain mengarah ke /#katalog; react-router tidak menggulir sendiri.
   useEffect(() => {
@@ -62,7 +65,10 @@ export function useForm() {
     isError: catalogQuery.isError,
     totalProducts: catalogQuery.data?.meta.total ?? products.length,
     papanHarga: products.filter((product) => product.stock > 0).slice(0, PAPAN_HARGA_COUNT),
-    marquee: buildMarquee(products),
+    marquee,
+    marqueeRef,
+    marqueeHandlers,
+    isDragging,
     productHref,
   };
 }

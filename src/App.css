@@ -110,38 +110,22 @@ body {
   }
 }
 
-/* Landing page: marquee "Katalog minggu ini". Track berisi dua salinan daftar produk,
-   jadi geseran -50% menyambung tanpa jeda. Berhenti saat di-hover atau saat kartu
-   difokus lewat keyboard. */
-@keyframes ph-geser {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
+/* Landing page: marquee "Katalog minggu ini". Geseran otomatisnya diatur JS di
+   pages/landing/useMarquee.ts; di sini kontainernya dibuat bisa di-scroll ke samping
+   (swipe, trackpad, drag mouse) dengan scrollbar disembunyikan. Track berisi dua
+   salinan daftar produk supaya geserannya bisa berputar tanpa ujung. */
 .ph-marquee {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+}
+.ph-marquee::-webkit-scrollbar {
+  display: none;
 }
 .ph-marquee-track {
   display: flex;
   width: max-content;
-  animation: ph-geser 45s linear infinite;
-}
-.ph-marquee:hover .ph-marquee-track,
-.ph-marquee:focus-within .ph-marquee-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ph-marquee {
-    overflow-x: auto;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .ph-marquee-track {
-    animation: none;
-  }
 }

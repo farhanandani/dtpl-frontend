@@ -5,7 +5,8 @@ import { ProductMarqueeCard } from "./ProductMarqueeCard";
 import { useForm, useLandingSession } from "./useForm";
 
 export function LandingPage() {
-  const { isLoading, isError, totalProducts, papanHarga, marquee, productHref } = useForm();
+  const { isLoading, isError, totalProducts, papanHarga, marquee, marqueeRef, marqueeHandlers, isDragging, productHref } =
+    useForm();
   const { isAuthenticated, homePath } = useLandingSession();
   const loginTo = isAuthenticated ? homePath : "/login";
   const katalogKosong = !isLoading && marquee.length === 0;
@@ -114,7 +115,13 @@ export function LandingPage() {
             </p>
           </div>
         ) : (
-          <div className="ph-marquee mt-10" role="region" aria-label="Daftar produk di katalog">
+          <div
+            ref={marqueeRef}
+            {...marqueeHandlers}
+            className={`ph-marquee mt-10 ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
+            role="region"
+            aria-label="Daftar produk di katalog, bisa digeser ke samping"
+          >
             <div className="ph-marquee-track py-2">
               {marquee.map((entry) => (
                 <ProductMarqueeCard
