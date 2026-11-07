@@ -1,14 +1,16 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { authService } from "../service/auth";
 import type { ActivateAccountPayload, ForgotPasswordPayload, LoginPayload, ResetPasswordPayload } from "../service/auth/model";
 import { userService } from "../service/user";
 import type { CreateUserPayload } from "../service/user/model";
 import { useAuthStore } from "../store/useAuthStore";
-import { homePathFor } from "../lib/labels";
+import { postLoginPathFor } from "../lib/labels";
 import { useApiMutation } from "./useHook";
 
 export function useLogin() {
   const navigate = useNavigate();
+  // ?next= dari landing page: kembali ke produk yang diklik setelah berhasil masuk.
+  const [searchParams] = useSearchParams();
 
   return useApiMutation(
     async (payload: LoginPayload) => {
@@ -20,7 +22,8 @@ export function useLogin() {
     },
     {
       successMessage: "Berhasil login",
-      onSuccess: (user) => navigate(homePathFor(user.roles.map((role) => role.name))),
+      onSuccess: (user) =>
+        navigate(postLoginPathFor(user.roles.map((role) => role.name), searchParams.get("next")), { replace: true }),
     },
   );
 }

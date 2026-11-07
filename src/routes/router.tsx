@@ -1,9 +1,14 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+// Navigate dipakai lagi kalau redirect di bawah diaktifkan kembali.
+import { createBrowserRouter } from "react-router-dom";
 // PublicLayout (header+footer) dinonaktifkan sementara bareng home/signup di bawah.
 // import { PublicLayout } from "../layouts/PublicLayout";
 import { DashboardLayout } from "../layouts/DashboardLayout";
-// Landing page dinonaktifkan sementara (entry point diarahkan ke /login), belum dihapus siapa tahu kepakai lagi.
+// HomePage bawaan template sudah diganti landing page PanenHub di pages/landing.
 // import { HomePage } from "../pages/home/HomePage";
+import { LandingLayout } from "../pages/landing/LandingLayout";
+import { LandingPage } from "../pages/landing/LandingPage";
+import { CaraKerjaPage } from "../pages/landing/CaraKerjaPage";
+import { PeranPage } from "../pages/landing/PeranPage";
 import { LoginPage } from "../pages/login/LoginPage";
 // Signup dinonaktifkan sementara, diganti alur lupa password.
 // import { SignupPage } from "../pages/signup/SignupPage";
@@ -61,16 +66,27 @@ export const router = createBrowserRouter([
       { path: "billing/success", element: <BillingSuccessPage /> },
       { path: "billing/failed", element: <BillingFailedPage /> },
       {
+        // Landing page publik. Di luar GuestRoute supaya yang sudah login tetap bisa membukanya
+        // (tombol berganti jadi "Buka dashboard" dan kartu produk langsung ke katalog).
+        element: <LandingLayout />,
+        children: [
+          { index: true, element: <LandingPage /> },
+          { path: "cara-kerja", element: <CaraKerjaPage /> },
+          { path: "untuk-dapur-dan-tengkulak", element: <PeranPage /> },
+        ],
+      },
+      {
         // Login & lupa password tampil polos, tanpa header/footer PublicLayout.
         element: <GuestRoute />,
         children: [
-          { index: true, element: <Navigate to="/login" replace /> },
+          // Dulu "/" diarahkan ke /login; sekarang "/" adalah landing page di atas.
+          // { index: true, element: <Navigate to="/login" replace /> },
           { path: "login", element: <LoginPage /> },
           { path: "forgot-password", element: <ForgotPasswordPage /> },
           { path: "reset-password", element: <ResetPasswordPage /> },
           // Dari link aktivasi di email akun baru.
           { path: "activate", element: <ActivatePage /> },
-          // Landing page & signup dinonaktifkan sementara, pakai PublicLayout (header+footer) kalau diaktifkan lagi.
+          // Signup dinonaktifkan sementara, pakai PublicLayout (header+footer) kalau diaktifkan lagi.
           // {
           //   element: <PublicLayout />,
           //   children: [
